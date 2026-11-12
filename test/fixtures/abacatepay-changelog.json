@@ -1,0 +1,41 @@
+{
+  "entries": [
+    {
+      "date": "2026-09-23",
+      "title": "Checkout moved to subscriptions",
+      "kind": "changed",
+      "breaking": true,
+      "endpoints": ["GET /v2/checkouts/get", "POST /v2/made/up"],
+      "replacements": ["GET /v2/subscriptions/checkouts/get"],
+      "resources": [],
+      "api_version": null,
+      "scope_prefix": null,
+      "sunset_date": null,
+      "quote": "Ação necessária: GET /v2/checkouts/get passa a ser GET /v2/subscriptions/checkouts/get."
+    },
+    {
+      "date": "2026-10-10",
+      "title": "v1 sunset",
+      "kind": "sunset",
+      "breaking": true,
+      "endpoints": [],
+      "resources": [],
+      "api_version": null,
+      "scope_prefix": "/v1/",
+      "sunset_date": "2028-03-01",
+      "quote": "A v1 continuará funcionando até 1º de março de 2028."
+    },
+    {
+      "date": "2026-10-11",
+      "title": "Invented entry",
+      "kind": "removed",
+      "breaking": true,
+      "endpoints": ["DELETE /v2/ghost"],
+      "resources": [],
+      "api_version": null,
+      "scope_prefix": null,
+      "sunset_date": null,
+      "quote": "Esta entrada nunca apareceu na página."
+    }
+  ]
+}

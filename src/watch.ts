@@ -1,0 +1,138 @@
+import { extractEntries } from "./extract.js";
+import { logUsage, watchOptions, type FirecrawlLike, type ScrapeDoc } from "./firecrawl.js";
+import { readStore, writeStore, type PageStatus } from "./store.js";
+import type { ChangeEntry, Vendor } from "./types.js";
+
+export interface WatchResult {
+  vendor: string;
+  newEntries: ChangeEntry[];
+  pages: { url: string; status: string; warning?: string; error?: string }[];
+  credits: number; // watch scrape 1, extraction 5
+}
+
+export const MAX_EXTRACTS = 20;
+
+/** Adds a warning once; several are joined with "; ". */
+function warn(page: { warning?: string }, w: string): void {
+  const all = page.warning ? page.warning.split("; ") : [];
+  if (!all.includes(w)) page.warning = [...all, w].join("; ");
+}
+
+/** Newest first by the first YYYY-MM-DD in the URL; undated links after, in page order. */
+function newestFirst(links: string[]): string[] {
+  const day = (l: string) => /\d{4}-\d{2}-\d{2}/.exec(l)?.[0] ?? null;
+  return links
+    .map((l, i) => ({ l, i, d: day(l) }))
+    .sort((a, b) => {
+      if (a.d !== null && b.d !== null && a.d !== b.d) return a.d < b.d ? 1 : -1;
+      if ((a.d === null) !== (b.d === null)) return a.d === null ? 1 : -1;
+      return a.i - b.i;
+    })
+    .map((x) => x.l);
+}
+
+export async function watch(
+  fc: FirecrawlLike,
+  vendors: Vendor[],
+  root: string,
+  now: Date,
+  opts: { maxExtracts?: number } = {},
+): Promise<WatchResult[]> {
+  const stamp = now.toISOString();
+  const max = opts.maxExtracts ?? MAX_EXTRACTS;
+  const results: WatchResult[] = [];
+  for (const vendor of vendors) {
+    const store = readStore(root, vendor.id);
+    const known = new Set(store.entries.map((e) => e.id));
+    const newEntries: ChangeEntry[] = [];
+    const pages: WatchResult["pages"] = [];
+    let credits = 0;
+    let extracts = 0; // attempts, capped per vendor and run (R27)
+    const take = (found: ChangeEntry[]) => {
+      for (const e of found) {
+        if (known.has(e.id)) continue;
+        known.add(e.id);
+        store.entries.push(e);
+        newEntries.push(e);
+      }
+    };
+    const extract = async (url: string, page: WatchResult["pages"][number]) => {
+      extracts++;
+      const { entries, warning } = await extractEntries(fc, vendor, url, root);
+      credits += 5;
+      if (warning) warn(page, warning);
+      return entries;
+    };
+
+    for (const d of vendor.docs) {
+      const page: WatchResult["pages"][number] = { url: d.url, status: "unknown" };
+      pages.push(page);
+      const fail = (url: string, err: unknown) => {
+        store.pages[url] = { status: "unknown", checked: stamp };
+        page.status = "unknown";
+        page.error = err instanceof Error ? err.message : String(err);
+      };
+      // Work left for the next run: stored as unknown, so a "same" scrape is still processed (R8).
+      const defer = (n: number) => {
+        store.pages[d.url] = { status: "unknown", checked: stamp };
+        warn(page, n === 1 ? "1 link left for the next run" : `${n} links left for the next run`);
+      };
+      let doc: ScrapeDoc;
+      try {
+        doc = await fc.scrape(d.url, watchOptions());
+        logUsage(root, { url: d.url, kind: "watch", credits: 1 });
+        credits += 1;
+      } catch (err) {
+        fail(d.url, err);
+        continue;
+      }
+      const status: PageStatus = doc.changeTracking?.changeStatus ?? "unknown";
+      const retry = store.pages[d.url]?.status === "unknown";
+      page.status = status;
+      if (status === "unknown") page.warning = doc.warning ?? "no change tracking in the response";
+      if (status === "same" && !retry) continue;
+      store.pages[d.url] = { status, checked: stamp };
+      if (status === "removed" || status === "unknown") continue;
+
+      if (d.mode === "page") {
+        if (extracts >= max) {
+          store.pages[d.url] = { status: "unknown", checked: stamp };
+          page.warning = "extraction left for the next run";
+          continue;
+        }
+        try {
+          take(await extract(d.url, page));
+        } catch (err) {
+          fail(d.url, err);
+        }
+        continue;
+      }
+      const re = d.entryLink ? new RegExp(d.entryLink) : null;
+      const links = newestFirst(
+        [...new Set(doc.links ?? [])].filter(
+          (l) =>
+            re !== null &&
+            re.test(l) &&
+            (!Object.hasOwn(store.pages, l) || store.pages[l].status === "unknown"),
+        ),
+      );
+      const batch = links.slice(0, Math.max(0, max - extracts));
+      for (const link of batch) {
+        try {
+          const found = await extract(link, page);
+          store.pages[link] = { status: "new", checked: stamp };
+          take(found);
+        } catch (err) {
+          store.pages[link] = { status: "unknown", checked: stamp };
+          // Keep the index unknown too, so the next run retries this link.
+          fail(d.url, err);
+        }
+      }
+      // Links over the cap stay out of store.pages, so the next run picks them up.
+      if (links.length > batch.length) defer(links.length - batch.length);
+    }
+    writeStore(root, store);
+    results.push({ vendor: vendor.id, newEntries, pages, credits });
+  }
+  return results;
+}

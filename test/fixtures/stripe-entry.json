@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "date": "2026-10-28",
+      "title": "Removes the payment method types parameter from Checkout Sessions",
+      "kind": "removed",
+      "breaking": true,
+      "endpoints": [],
+      "resources": ["Checkout Sessions"],
+      "api_version": "2026-10-28.endive",
+      "scope_prefix": null,
+      "sunset_date": null,
+      "fields": ["payment_method_types"],
+      "quote": "Removes the payment method types parameter from Checkout Sessions."
+    }
+  ]
+}

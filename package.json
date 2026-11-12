@@ -1,0 +1,23 @@
+{
+  "name": "vigia",
+  "version": "0.0.1",
+  "description": "Watches vendor API docs and finds code call sites affected by deprecations",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": { "vigia": "dist/cli.js" },
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@arnx-dev/arnx": "0.1.7",
+    "firecrawl": "4.52.0",
+    "typescript": "^5.9.0",
+    "yaml": "^2.8.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "vitest": "^3.2.0"
+  }
+}

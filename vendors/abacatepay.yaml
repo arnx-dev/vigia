@@ -1,0 +1,7 @@
+id: abacatepay
+name: AbacatePay
+docs:
+  - url: https://docs.abacatepay.com/pages/changelog
+    mode: page
+hosts:
+  - api.abacatepay.com

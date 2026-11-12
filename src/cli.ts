@@ -1,0 +1,281 @@
+#!/usr/bin/env node
+import { appendFileSync, existsSync, realpathSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { arnxCheck, type ArnxCheck } from "./arnx.js";
+import { prComment, syncIssues } from "./github.js";
+import { defaultRun, type Runner } from "./run.js";
+import { realFirecrawl, type FirecrawlLike } from "./firecrawl.js";
+import { writeLock } from "./lock.js";
+import { runScan, loadVendors, ScanError } from "./scan.js";
+import { lockCommand, renderJson, renderText } from "./render.js";
+import { reportCommand } from "./report.js";
+import type { Finding, Vendor } from "./types.js";
+import { watch } from "./watch.js";
+
+export interface Deps {
+  fc?: FirecrawlLike;
+  now?: Date;
+  out?: (s: string) => void;
+  cwd?: string;
+  run?: Runner;
+}
+
+const USAGE = "usage: vigia <watch|scan|pr|lock|issues|report> [options]";
+const SCAN_USAGE = "usage: vigia scan [--range A..B] [--json] [--strict]";
+const WATCH_USAGE = "usage: vigia watch [--max-extracts N]";
+const NO_CONFIG = "no .vigia/config.yaml: nothing to check";
+
+export async function main(argv: string[], env: NodeJS.ProcessEnv, deps: Deps = {}): Promise<number> {
+  const out = deps.out ?? ((s: string) => void process.stdout.write(s + "\n"));
+  try {
+    return await run(argv, env, deps, out);
+  } catch (e) {
+    out(`error: ${e instanceof Error ? e.message : String(e)}`);
+    return 2;
+  }
+}
+
+async function run(argv: string[], env: NodeJS.ProcessEnv, deps: Deps, out: (s: string) => void): Promise<number> {
+  const cwd = deps.cwd ?? process.cwd();
+  const now = deps.now ?? new Date();
+  const [cmd, ...rest] = argv;
+  const strict = rest.includes("--strict");
+
+  if (cmd === "lock") {
+    const LOCK_USAGE = "usage: vigia lock <entry-id> [--version] [--workdir dir]";
+    let id: string | undefined;
+    let workdir = ".";
+    let version = false;
+    for (let i = 0; i < rest.length; i++) {
+      const a = rest[i];
+      if (a === "--version") version = true;
+      else if (a === "--workdir" || a.startsWith("--workdir=")) {
+        const v = a === "--workdir" ? rest[++i] : a.slice("--workdir=".length);
+        if (!v || v.startsWith("-")) {
+          out(LOCK_USAGE);
+          return 2;
+        }
+        workdir = v;
+      } else if (!a.startsWith("-") && id === undefined) id = a;
+      else {
+        out(LOCK_USAGE);
+        return 2;
+      }
+    }
+    if (!id) {
+      out(LOCK_USAGE);
+      return 2;
+    }
+    out(writeLock(cwd, id, { workdir, version }));
+    out("next: npx arnx check");
+    if (!existsSync(join(cwd, ".arnx", "review.yaml"))) {
+      out("note: arnx check needs a set-up project: npx arnx setup, then npx arnx approve");
+    }
+    return 0;
+  }
+
+  if (cmd === "issues") {
+    if (rest.length > 0) {
+      out("usage: vigia issues");
+      return 2;
+    }
+    const { findings } = runScan(cwd, now);
+    syncIssues(findings, deps.run ?? defaultRun, cwd, env);
+    return 0;
+  }
+
+  if (cmd === "report") {
+    const r = reportCommand(rest, env, cwd, now);
+    if (!r.ok) {
+      out("usage: vigia report --out <file> [--repo owner/name] [--sha <sha>]");
+      return 2;
+    }
+    out(`wrote ${r.file}`);
+    return 0;
+  }
+
+  if (cmd === "pr") return pr(rest, env, deps, out, cwd, now);
+
+  if (cmd !== "watch" && cmd !== "scan") {
+    out(USAGE);
+    return 2;
+  }
+
+  let maxExtracts: number | undefined;
+  if (cmd === "watch") {
+    for (let i = 0; i < rest.length; i++) {
+      const a = rest[i];
+      if (a === "--strict") continue;
+      if (a === "--max-extracts" || a.startsWith("--max-extracts=")) {
+        const v = a === "--max-extracts" ? rest[++i] : a.slice("--max-extracts=".length);
+        if (v !== undefined && /^\d+$/.test(v)) {
+          maxExtracts = Number(v);
+          continue;
+        }
+      }
+      out(WATCH_USAGE);
+      return 2;
+    }
+  }
+
+  if (cmd === "watch" && !deps.fc && !env.FIRECRAWL_API_KEY) {
+    out("FIRECRAWL_API_KEY is not set");
+    return 2;
+  }
+
+  let range: string | undefined;
+  let json = false;
+  if (cmd === "scan") {
+    for (let i = 0; i < rest.length; i++) {
+      const a = rest[i];
+      if (a === "--json") json = true;
+      else if (a === "--strict") continue;
+      else if (a === "--range" || a.startsWith("--range=")) {
+        range = a === "--range" ? rest[++i] : a.slice("--range=".length);
+        if (!range || range.startsWith("-")) {
+          out(SCAN_USAGE);
+          return 2;
+        }
+      } else {
+        out(SCAN_USAGE);
+        return 2;
+      }
+    }
+  }
+
+  let vendors: Vendor[] | null;
+  try {
+    vendors = loadVendors(cwd);
+  } catch (e) {
+    if (e instanceof ScanError) {
+      out(e.message);
+      return 2;
+    }
+    throw e;
+  }
+  if (!vendors) {
+    out(NO_CONFIG);
+    return strict ? 2 : 0;
+  }
+
+  if (cmd === "watch") {
+    const fc = deps.fc ?? realFirecrawl(env.FIRECRAWL_API_KEY!);
+    let credits = 0;
+    for (const r of await watch(fc, vendors, cwd, now, { maxExtracts })) {
+      credits += r.credits;
+      out(`${r.vendor}: ${r.newEntries.length} new entries`);
+      for (const p of r.pages) {
+        if (p.error) out(`  ${p.url}: ${p.error}`);
+        if (p.warning) out(`  ${p.url}: ${p.warning}`);
+      }
+    }
+    out(`credits used: ${credits}`);
+    return 0;
+  }
+
+  let scanned;
+  try {
+    scanned = runScan(cwd, now, range);
+  } catch (e) {
+    if (e instanceof ScanError && e.kind === "range") {
+      out(SCAN_USAGE);
+      out(e.message);
+      return 2;
+    }
+    throw e;
+  }
+  const { findings, existing, fyi } = scanned;
+
+  if (json) {
+    out(JSON.stringify(renderJson(findings, fyi, {}, existing), null, 2));
+  } else {
+    out(renderText(findings, fyi, existing, range !== undefined));
+  }
+  return findings.some((f) => f.failing) ? 1 : 0;
+}
+
+const PR_USAGE = "usage: vigia pr [--range A..B] [--pr N]";
+
+function prBody(findings: Finding[], existing: Finding[], arnx: ArnxCheck): string {
+  const item = (f: Finding) => {
+    const e = f.entry;
+    const left = f.daysLeft !== null ? ` (${f.daysLeft} days left)` : "";
+    return `- \`${f.site.file}:${f.site.line}\` ${e.vendor} ${e.date} ${e.kind}${left}: "${e.quote}" ${e.url} (\`${lockCommand(f)}\`)`;
+  };
+  const lines = ["## vigia", ""];
+  const failing = findings.filter((f) => f.failing);
+  const heads = findings.filter((f) => !f.failing);
+  if (failing.length > 0) lines.push("### New in this PR", ...failing.map(item), "");
+  if (heads.length > 0) lines.push("### New (heads-up)", ...heads.map((f) => `${item(f)} — ${f.reason}`), "");
+  if (existing.length > 0) {
+    lines.push(`<details><summary>${existing.length} already in the code</summary>`, "", ...existing.map(item), "", "</details>", "");
+  }
+  if (arnx.result === "fail" || arnx.result === "tests-changed") {
+    lines.push(`### arnx check: ${arnx.result}`, ...arnx.failed.map((t) => `- ${t.test_id}: ${t.message}`), "");
+  } else if (arnx.result === "no-report" || arnx.result === "error") {
+    lines.push(`arnx check: ${arnx.result}${arnx.message ? `: ${arnx.message}` : ""}`, "");
+  }
+  if (lines.length === 2) lines.push("No affected call sites.");
+  return lines.join("\n").trimEnd();
+}
+
+function pr(rest: string[], env: NodeJS.ProcessEnv, deps: Deps, out: (s: string) => void, cwd: string, now: Date): number {
+  let range: string | undefined;
+  let num: number | undefined;
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i];
+    const val = (flag: string) => (a === flag ? rest[++i] : a.slice(flag.length + 1));
+    if (a === "--range" || a.startsWith("--range=")) range = val("--range");
+    else if (a === "--pr" || a.startsWith("--pr=")) {
+      const v = val("--pr");
+      num = v && /^\d+$/.test(v) && Number(v) >= 1 ? Number(v) : NaN;
+    } else {
+      out(PR_USAGE);
+      return 2;
+    }
+    if ((a.startsWith("--range") && (!range || range.startsWith("-"))) || Number.isNaN(num)) {
+      out(PR_USAGE);
+      return 2;
+    }
+  }
+  const runner = deps.run ?? defaultRun;
+  let scanned;
+  try {
+    scanned = runScan(cwd, now, range);
+  } catch (e) {
+    if (e instanceof ScanError && e.kind === "range") {
+      out(PR_USAGE);
+      out(e.message);
+      return 2;
+    }
+    throw e;
+  }
+  const arnx = arnxCheck(cwd, runner, env);
+  const body = prBody(scanned.findings, scanned.existing, arnx);
+  out(body);
+  if (num !== undefined) {
+    try {
+      prComment(body, num, runner, cwd, env);
+    } catch (e) {
+      out(`warning: could not post PR comment: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, body + "\n");
+  if (scanned.findings.some((f) => f.failing) || arnx.result === "fail" || arnx.result === "tests-changed") return 1;
+  return arnx.result === "no-report" || arnx.result === "error" ? 2 : 0;
+}
+
+function isDirect(): boolean {
+  const arg = process.argv[1];
+  if (!arg) return false;
+  try {
+    return import.meta.url === pathToFileURL(realpathSync(arg)).href;
+  } catch {
+    return false;
+  }
+}
+
+if (isDirect()) {
+  process.exit(await main(process.argv.slice(2), process.env));
+}

@@ -1,0 +1,23 @@
+id: stripe
+name: Stripe
+docs:
+  - url: https://docs.stripe.com/changelog
+    mode: links
+    entryLink: '^https://docs\.stripe\.com/changelog/[^/?#]+/\d{4}-\d{2}-\d{2}/[^/?#]+?(?:\.md)?$'
+hosts:
+  - api.stripe.com
+sdk:
+  package: stripe
+  methods:
+    checkout.sessions.create: POST /v1/checkout/sessions
+    paymentIntents.create: POST /v1/payment_intents
+    customers.create: POST /v1/customers
+    charges.create: POST /v1/charges
+resources:
+  Checkout Sessions: [/v1/checkout/sessions]
+  PaymentIntents: [/v1/payment_intents]
+  Customers: [/v1/customers]
+  Charges: [/v1/charges]
+versionPin:
+  property: apiVersion
+  header: Stripe-Version
