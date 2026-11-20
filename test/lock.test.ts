@@ -421,3 +421,23 @@ describe("vigia lock cli", () => {
     expect(await main(["lock", "x", "--bogus"], {}, { cwd: root, out: (s) => lines.push(s) })).toBe(2);
   });
 });
+
+describe("lock rules for webhook events", () => {
+  const vendor: Vendor = { id: "payco", name: "PayCo", docs: [{ url: "https://d.test", mode: "page" }], hosts: ["api.payco.test"] };
+  const entry = {
+    id: "e1", vendor: "payco", date: "2026-01-01", title: "t", kind: "removed", breaking: true, endpoints: [], replacements: [],
+    resources: [], fields: [], events: ["charge.succeeded", "charge.dispute.*"], api_version: null, scope_prefix: null, sunset_date: null,
+    quote: "q", url: "u",
+  } as ChangeEntry;
+  const hits = (text: string) => lockRules(entry, vendor).filter((r) => r.all.every((s) => new RegExp(s, "m").test(text))).map((r) => r.label);
+
+  it("fails a file that names the vendor and handles the event", () => {
+    expect(hits('// PayCo webhook\nswitch (t) { case "charge.succeeded": break; }')).toEqual(["handles charge.succeeded"]);
+    expect(hits("import payco from 'payco';\nif (t === 'charge.dispute.created') {}")).toEqual(["handles charge.dispute.*"]);
+  });
+
+  it("passes other events and files that do not name the vendor", () => {
+    expect(hits('// PayCo\ncase "charge.failed":')).toEqual([]);
+    expect(hits('case "charge.succeeded":')).toEqual([]);
+  });
+});

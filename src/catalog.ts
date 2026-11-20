@@ -35,6 +35,7 @@ function validate(raw: unknown, file: string): Vendor {
     const doc = d as Record<string, unknown>;
     if (doc.mode !== "page" && doc.mode !== "links") fail("`docs[].mode` must be \"page\" or \"links\"");
     if (doc.entryLink !== undefined && typeof doc.entryLink !== "string") fail("`docs[].entryLink` must be a string");
+    if (doc.linkLine !== undefined && typeof doc.linkLine !== "string") fail("`docs[].linkLine` must be a string");
   }
   if (!isStringArray(raw.hosts) || raw.hosts.length === 0) fail("`hosts` must be a non-empty list of strings");
   if (raw.sdk !== undefined) {
@@ -43,6 +44,8 @@ function validate(raw: unknown, file: string): Vendor {
       fail("`sdk` needs a string `package` and a `methods` mapping");
     } else if (!Object.values(sdk.methods).every((m) => typeof m === "string")) {
       fail("`sdk.methods` values must be strings");
+    } else if (sdk.aliases !== undefined && !isStringArray(sdk.aliases)) {
+      fail("`sdk.aliases` must be a list of strings");
     }
   }
   if (raw.resources !== undefined) {

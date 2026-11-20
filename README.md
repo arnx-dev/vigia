@@ -17,7 +17,8 @@ Below, `vigia` = `node /path/to/vigia/dist/cli.js`.
 
 ## Quick start
 
-1. Add `.vigia/config.yaml` to your project:
+1. Nothing to configure: vigia watches the catalogued vendors your code calls (SDK import, API host or pinned version).
+   To choose them yourself, add `.vigia/config.yaml`; vigia then names any vendor the code calls that the list leaves out.
 
    ```yaml
    vendors: [stripe, abacatepay]
@@ -25,7 +26,7 @@ Below, `vigia` = `node /path/to/vigia/dist/cli.js`.
 
 2. Add the `FIRECRAWL_API_KEY` secret to the repository and copy `templates/vigia-watch.yml` into `.github/workflows/`.
    It runs daily, commits only `.vigia/changes` and opens issues for affected calls.
-   Or run it locally: `FIRECRAWL_API_KEY=... vigia watch` (at most 20 extractions per vendor and run; `--max-extracts N` changes that; it ends with `credits used`).
+   Or run it locally: `FIRECRAWL_API_KEY=... vigia watch` (at most 20 extractions per vendor and run; `--max-extracts N` changes that; `--since YYYY-MM-DD` skips older entries; it ends with `credits used`).
 
 3. Copy `templates/vigia-pr.yml` into `.github/workflows/`. On every PR it runs `vigia pr` over the diff, comments on the PR and fails only on new affected calls.
 
@@ -41,9 +42,20 @@ Below, `vigia` = `node /path/to/vigia/dist/cli.js`.
 
    `vigia pr` runs `arnx check` too.
 
+To get the affected calls by email, add the `RESEND_API_KEY` secret and the commented step in `templates/vigia-watch.yml`, or run `RESEND_API_KEY=... vigia email --to you@example.com --from "vigia <vigia@your-domain>"` (the sender must be on a domain verified in Resend).
+
 Locally: `vigia scan` (exits 1 if any call is affected), `vigia scan --json`, `vigia report --out site/index.html`.
 
 The templates use `arnx-dev/vigia@main` (pin a tag or SHA once released). An optional workflow with `command: report` publishes the page to GitHub Pages (see the vigia-demo repository).
+
+## What vigia reads in your code
+
+- SDK calls, also when the client is created in one file and imported in another, returned by a function, or kept on a class.
+- Direct calls to the vendor's API host: `fetch`, `.get/.post(...)`, clients made with a base URL (`axios.create({ baseURL })`), and your own wrapper functions that take the path as a parameter.
+- Webhook handlers: event names in `case "invoice.paid":`, comparisons, lists and handler maps, in files that name the vendor. A changelog entry that removes or changes an event hits them.
+- Pinned API versions.
+
+Only changes that ask something of your code are reported: removed, deprecated, sunset or breaking. Additions and fixes are counted in the FYI line.
 
 ## Pinned API version
 
@@ -53,5 +65,6 @@ An old pinned version (`apiVersion: "2024-06-20"`) shows as a heads-up, never a 
 
 - Locks run under vitest or jest (with neither, `node:test`).
 - TS/JS only: `.ts .tsx .js .jsx .mjs .cjs .mts .cts`.
-- Catalogued vendors only (`vendors/`).
+- Catalogued vendors only (`vendors/`): Stripe, AbacatePay, Resend, Firecrawl, WorkOS, Devin API. For Stripe only entries its changelog marks as breaking are read.
+- A client passed around as a function argument or through a context object is not followed.
 - Locks read source text.

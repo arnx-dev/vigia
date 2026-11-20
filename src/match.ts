@@ -7,6 +7,20 @@ export function isFailingKind(e: ChangeEntry): boolean {
   return e.kind === "deprecated" || e.kind === "removed" || e.kind === "sunset" || (e.kind === "changed" && e.breaking);
 }
 
+/** Additions and non-breaking changes ask nothing of existing code: they are FYI, never a finding. */
+export function needsAction(e: ChangeEntry): boolean {
+  return isFailingKind(e) || e.breaking;
+}
+
+/** The thing is gone or going: reading it, or waiting for it, breaks. A mere change may not. */
+function goesAway(e: ChangeEntry): boolean {
+  return e.kind === "removed" || e.kind === "deprecated" || e.kind === "sunset";
+}
+
+function sameEvent(pattern: string, name: string): boolean {
+  return pattern.endsWith(".*") ? name.startsWith(pattern.slice(0, -1)) : pattern === name;
+}
+
 function utcDay(iso: string): number {
   return Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
 }
@@ -48,16 +62,41 @@ export function match(
     const fields = entry.fields ?? [];
     if (fields.length === 0) return add(entry, site, reason, fails);
     const keys = site.argKeys ?? null;
-    if (keys === null) return add(entry, site, `check: may pass ${fields[0]}`, false);
+    // Arguments we cannot read say nothing either way; guessing here was most of the noise on real code.
+    if (keys === null) return;
     const hit = [...new Set(fields.map(fieldKey))].filter((k) => keys.includes(k));
     if (hit.length === 0) return;
     const lines = hit.map((k) => site.keyLines?.[k]).filter((l): l is number => l !== undefined);
     add(entry, site, reason, fails, lines.length > 0 ? Math.min(...lines) : undefined);
   };
 
+  // Endpoints each file calls, to tell a read of the changed object from a same-named field elsewhere.
+  const called = new Map<string, CallSite[]>();
+  for (const s of sites) if (s.path !== null) called.set(s.file, [...(called.get(s.file) ?? []), s]);
+
   for (const site of sites) {
     const own = entries.filter((e) => e.vendor === site.vendor);
     for (const entry of own) {
+      if (!needsAction(entry)) continue;
+      if (site.via === "event" && site.event) {
+        const name = site.event;
+        if ((entry.events ?? []).some((p) => sameEvent(p, name))) {
+          if (goesAway(entry)) add(entry, site, `handles ${name}`);
+          else add(entry, site, `check: handles ${name}`, false);
+        }
+        continue;
+      }
+      if (site.via === "read" && site.field) {
+        const field = site.field;
+        // Field names repeat across objects (`status`, `email`), so a read counts only for a field
+        // that goes away, in a file that calls the object the change is about.
+        if (!goesAway(entry) || !(entry.fields ?? []).some((f) => fieldKey(f) === field)) continue;
+        const sameObject = (called.get(site.file) ?? []).some(
+          (s) => s.vendor === entry.vendor && entry.endpoints.some((ep) => sameEndpoint(ep, { method: s.method, path: s.path! })),
+        );
+        if (sameObject) add(entry, site, `reads ${field}`);
+        continue;
+      }
       if (site.path !== null) {
         const path = site.path;
         const eps = entry.endpoints.filter((ep) => sameEndpoint(ep, { method: site.method, path }));
@@ -68,7 +107,8 @@ export function match(
           continue;
         }
         // scope_prefix is normalized to "/token/" by extract.ts, so startsWith is segment-safe.
-        if (entry.scope_prefix && path.startsWith(entry.scope_prefix) && (entry.kind === "sunset" || entry.kind === "deprecated")) {
+        const excepted = (entry.exceptions ?? []).some((x) => path === x || path.startsWith(`${x}/`));
+        if (entry.scope_prefix && path.startsWith(entry.scope_prefix) && !excepted && goesAway(entry)) {
           addPath(
             entry,
             site,

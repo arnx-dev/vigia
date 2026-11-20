@@ -23,7 +23,7 @@ export function readStore(root: string, vendor: string): Store {
     schema_version: 1,
     vendor,
     pages: raw.pages ?? {},
-    entries: (raw.entries ?? []).map((e) => ({ ...e, replacements: e.replacements ?? [], fields: e.fields ?? [] })),
+    entries: (raw.entries ?? []).map((e) => ({ ...e, replacements: e.replacements ?? [], fields: e.fields ?? [], events: e.events ?? [], exceptions: e.exceptions ?? [] })),
   };
 }
 
@@ -39,8 +39,10 @@ function ordered(e: ChangeEntry): ChangeEntry {
     replacements: (e.replacements ?? []).map((x) => ({ method: x.method, path: x.path })),
     resources: [...e.resources],
     fields: [...(e.fields ?? [])],
+    events: [...(e.events ?? [])],
     api_version: e.api_version,
     scope_prefix: e.scope_prefix,
+    exceptions: [...(e.exceptions ?? [])],
     sunset_date: e.sunset_date,
     quote: e.quote,
     url: e.url,

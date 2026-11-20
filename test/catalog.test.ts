@@ -19,7 +19,7 @@ function writeVendor(root: string, file: string, body: string): void {
 describe("loadCatalog", () => {
   it("loads the built-in vendors sorted by id", () => {
     const vendors = loadCatalog(tmpProject());
-    expect(vendors.map((v) => v.id)).toEqual(["abacatepay", "stripe"]);
+    expect(vendors.map((v) => v.id)).toEqual(["abacatepay", "devin", "firecrawl", "resend", "stripe", "workos"]);
     const stripe = vendors.find((v) => v.id === "stripe")!;
     expect(stripe.sdk?.methods["checkout.sessions.create"]).toBe("POST /v1/checkout/sessions");
     expect(stripe.versionPin).toEqual({ property: "apiVersion", header: "Stripe-Version" });

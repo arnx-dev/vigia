@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { main } from "../src/cli.js";
 import { writeStore } from "../src/store.js";
+import { FakeFirecrawl } from "./fakes/firecrawl.js";
 import type { ChangeEntry } from "../src/types.js";
 
 const QUOTE = "Ação necessária: GET /v2/checkouts/get passa a ser GET /v2/subscriptions/checkouts/get.";
@@ -103,18 +104,51 @@ describe("scan", () => {
     expect(r.text).toContain("usage");
   });
 
-  it("no config: exact line, 0; --strict 2", async () => {
-    const bare = project(false);
+  it("no config, no vendor call in the code: exact line, 0; --strict 2", async () => {
+    const bare = mkdtempSync(join(tmpdir(), "vigia-cli-"));
+    mkdirSync(join(bare, "src"));
+    writeFileSync(join(bare, "src", "a.ts"), 'export const x = () => fetch("https://example.com/v1/x");\n');
     const a = await run(["scan"], bare);
-    expect(a).toEqual({ code: 0, text: "no .vigia/config.yaml: nothing to check" });
+    expect(a).toEqual({ code: 0, text: "no known vendor is called in the code: nothing to check" });
     expect((await run(["scan", "--strict"], bare)).code).toBe(2);
+  });
+
+  it("no config: the vendors are the ones the code calls", async () => {
+    const bare = project(false);
+    const clean = await run(["scan"], bare);
+    expect(clean.code).toBe(0);
+    expect(clean.text.split("\n")[0]).toBe("vendors found in the code: abacatepay, stripe");
+
+    writeStore(bare, { schema_version: 1, vendor: "abacatepay", pages: {}, entries: [entry] });
+    const hit = await run(["scan"], bare);
+    expect(hit.code).toBe(1);
+    expect(hit.text).toContain("✗ src/pay.ts:");
+    const json = JSON.parse((await run(["scan", "--json"], bare)).text);
+    expect(json.findings.length).toBeGreaterThan(0);
+  });
+
+  it("with a config, names vendors the code calls that the config leaves out", async () => {
+    const r = await run(["scan"], root);
+    expect(r.text.split("\n").at(-1)).toBe("not watched: stripe (called in the code, not in .vigia/config.yaml)");
+    writeFileSync(join(root, ".vigia", "config.yaml"), "vendors: [abacatepay, stripe]\n");
+    expect((await run(["scan"], root)).text).not.toContain("not watched");
+  });
+
+  it("watch without a config reads only the vendors the code calls", async () => {
+    const bare = project(false);
+    const fc = new FakeFirecrawl({});
+    const lines: string[] = [];
+    const code = await main(["watch"], {}, { cwd: bare, now: NOW, fc, out: (s) => lines.push(s) });
+    expect(code).toBe(0);
+    expect(lines[0]).toBe("vendors found in the code: abacatepay, stripe");
+    expect(fc.calls.map((c) => c.url).sort()).toEqual(["https://docs.abacatepay.com/pages/changelog", "https://docs.stripe.com/changelog.md"]);
   });
 
   it("clean run prints exactly the clean line", async () => {
     writeFileSync(join(root, ".vigia", "config.yaml"), "vendors: [abacatepay]\n");
     writeStore(root, { schema_version: 1, vendor: "abacatepay", pages: {}, entries: [] });
     const r = await run(["scan"], root);
-    expect(r).toEqual({ code: 0, text: "no affected call sites" });
+    expect(r).toEqual({ code: 0, text: "no affected call sites\nnot watched: stripe (called in the code, not in .vigia/config.yaml)" });
   });
 
   it("unknown vendor exits 2", async () => {
@@ -175,21 +209,20 @@ describe("watch and usage", () => {
     for (const argv of [[], ["bogus"], ["nope"]]) {
       const r = await run(argv, root);
       expect(r.code).toBe(2);
-      expect(r.text).toBe("usage: vigia <watch|scan|pr|lock|issues|report> [options]");
+      expect(r.text).toBe("usage: vigia <watch|scan|pr|lock|issues|email|report|revalidate> [options]");
     }
   });
 
   it("watch --max-extracts caps extraction and prints the credits used", async () => {
-    const { FakeFirecrawl } = await import("./fakes/firecrawl.js");
     const page = "https://docs.abacatepay.com/pages/changelog";
     const fc = new FakeFirecrawl({ [page]: { markdown: "x", changeTracking: { changeStatus: "new" } } });
     const lines: string[] = [];
     const code = await main(["watch", "--max-extracts", "0"], {}, { cwd: root, now: NOW, fc, out: (s) => lines.push(s) });
     expect(code).toBe(0);
     expect(fc.calls).toHaveLength(1);
-    expect(lines).toEqual(["abacatepay: 0 new entries", `  ${page}: extraction left for the next run`, "credits used: 1"]);
+    expect(lines).toEqual(["abacatepay: 0 new entries", `  ${page}: extraction left for the next run`, "credits used: 1", "not watched: stripe (called in the code, not in .vigia/config.yaml)"]);
     for (const argv of [["watch", "--max-extracts"], ["watch", "--max-extracts=x"], ["watch", "--bogus"]]) {
-      expect(await run(argv, root)).toEqual({ code: 2, text: "usage: vigia watch [--max-extracts N]" });
+      expect(await run(argv, root)).toEqual({ code: 2, text: "usage: vigia watch [--max-extracts N] [--since YYYY-MM-DD]" });
     }
   });
 
@@ -393,12 +426,13 @@ describe("pr and issues", () => {
     mkdirSync(join(dir, ".vigia"), { recursive: true });
     mkdirSync(join(dir, "src"));
     writeFileSync(join(dir, ".vigia", "config.yaml"), "vendors: [abacatepay]\n");
-    writeStore(dir, { schema_version: 1, vendor: "abacatepay", pages: {}, entries: [{ ...entry, kind: "added", breaking: false }] });
+    writeStore(dir, { schema_version: 1, vendor: "abacatepay", pages: {}, entries: [entry] });
     writeFileSync(join(dir, "README.txt"), "x\n");
     git(dir, "init", "-q");
     git(dir, "add", "README.txt", ".vigia");
     git(dir, "commit", "-qm", "base");
-    writeFileSync(join(dir, "src", "a.ts"), 'fetch("https://api.abacatepay.com/v2/checkouts/get");\n');
+    // The method cannot be read here, so the hit on a GET endpoint is a check, not a failure.
+    writeFileSync(join(dir, "src", "a.ts"), 'export const f = (init: RequestInit) => fetch("https://api.abacatepay.com/v2/checkouts/get", init);\n');
     git(dir, "add", "src/a.ts");
     git(dir, "commit", "-qm", "add");
     const r = await run(["scan", "--range", "HEAD~1..HEAD"], dir);
@@ -413,5 +447,55 @@ describe("pr and issues", () => {
   it("pr rejects --pr 0", async () => {
     const r = await runWith(["pr", "--pr", "0"], root, fakeRun(null).runner);
     expect(r.code).toBe(2);
+  });
+});
+
+describe("email", () => {
+  const send = async (argv: string[], env: NodeJS.ProcessEnv = {}) => {
+    const sent: { to: string; from: string; subject: string; text: string; html: string }[] = [];
+    const lines: string[] = [];
+    const code = await main(argv, env, { cwd: root, now: NOW, out: (s) => lines.push(s), send: async (m) => (sent.push(m), "id_1") });
+    return { code, text: lines.join("\n"), sent };
+  };
+
+  it("mails the failing findings, grouped by vendor change", async () => {
+    const r = await send(["email", "--to", "dev@example.com", "--repo", "acme/shop"]);
+    expect(r.code).toBe(0);
+    expect(r.sent).toHaveLength(1);
+    const m = r.sent[0];
+    expect(m.to).toBe("dev@example.com");
+    expect(m.from).toBe("vigia <onboarding@resend.dev>");
+    expect(m.subject).toBe("vigia: 1 call in acme/shop affected by vendor API changes");
+    expect(m.text).toContain(QUOTE);
+    expect(m.text).toMatch(/src\/pay\.ts:\d+ {2}calls GET \/v2\/checkouts\/get/);
+    expect(m.html).toContain("<code>src/pay.ts:");
+    expect(r.text).toBe("sent to dev@example.com: vigia: 1 call in acme/shop affected by vendor API changes (id_1)");
+  });
+
+  it("sends nothing when no call is affected", async () => {
+    writeStore(root, { schema_version: 1, vendor: "abacatepay", pages: {}, entries: [] });
+    const r = await send(["email", "--to", "dev@example.com"]);
+    expect(r).toMatchObject({ code: 0, sent: [] });
+    expect(r.text).toBe("no affected call sites: nothing to send");
+  });
+
+  it("needs an address and a key", async () => {
+    expect((await send(["email"])).code).toBe(2);
+    expect((await send(["email", "--to", "nope"])).code).toBe(2);
+    expect(await run(["email", "--to", "dev@example.com"], root)).toEqual({ code: 2, text: "RESEND_API_KEY is not set" });
+  });
+
+  it("posts to Resend with the key and reports a refusal", async () => {
+    const { sendEmail } = await import("../src/email.js");
+    const calls: { url: string; auth: string; body: { to: string[] } }[] = [];
+    const ok = async (url: string, init: { headers: Record<string, string>; body: string }) => {
+      calls.push({ url, auth: init.headers.Authorization, body: JSON.parse(init.body) });
+      return { ok: true, status: 200, text: async () => '{"id":"abc"}' };
+    };
+    const mail = { from: "a@b.c", to: "d@e.f", subject: "s", text: "t", html: "<p>t</p>" };
+    expect(await sendEmail("re_key", mail, ok)).toBe("abc");
+    expect(calls).toEqual([{ url: "https://api.resend.com/emails", auth: "Bearer re_key", body: { ...mail, to: ["d@e.f"] } }]);
+    const refused = async () => ({ ok: false, status: 403, text: async () => "domain not verified" });
+    await expect(sendEmail("re_key", mail, refused)).rejects.toThrow("Resend answered 403: domain not verified");
   });
 });

@@ -48,9 +48,32 @@ export function mapChangeTracking(raw: unknown): ScrapeDoc["changeTracking"] {
   return out;
 }
 
+const RETRIES = 5;
+
+/** Waits out "rate limit" errors (the service says how long), up to a few tries. */
+export function withRetry(
+  fc: FirecrawlLike,
+  sleep: (ms: number) => Promise<unknown> = (ms) => new Promise((r) => setTimeout(r, ms)),
+): FirecrawlLike {
+  return {
+    async scrape(url, opts) {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          return await fc.scrape(url, opts);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          if (!/rate limit/i.test(msg) || attempt >= RETRIES) throw err;
+          const secs = Number(/retry after (\d+)\s*s/i.exec(msg)?.[1] ?? 20);
+          await sleep((secs + 1) * 1000);
+        }
+      }
+    },
+  };
+}
+
 export function realFirecrawl(apiKey: string): FirecrawlLike {
   const client = new Firecrawl({ apiKey });
-  return {
+  return withRetry({
     async scrape(url, opts) {
       // Options are built by watchOptions/extractOptions; the SDK validates them at runtime.
       const doc = await client.scrape(url, opts as never);
@@ -63,7 +86,7 @@ export function realFirecrawl(apiKey: string): FirecrawlLike {
       if (ct) out.changeTracking = ct;
       return out;
     },
-  };
+  });
 }
 
 export function logUsage(

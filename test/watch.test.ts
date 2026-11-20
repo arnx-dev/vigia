@@ -240,7 +240,7 @@ describe("store", () => {
       entries: [mk("b", "2026-01-01"), mk("z", "2026-02-01"), mk("a", "2026-01-01")],
     });
     const entry = (id: string, date: string) =>
-      `    {\n      "id": "${id}",\n      "vendor": "v",\n      "date": "${date}",\n      "title": "t${id}",\n      "kind": "other",\n      "breaking": false,\n      "endpoints": [\n        {\n          "method": "GET",\n          "path": "/p"\n        }\n      ],\n      "replacements": [],\n      "resources": [],\n      "fields": [],\n      "api_version": null,\n      "scope_prefix": null,\n      "sunset_date": null,\n      "quote": "q",\n      "url": "u"\n    }`;
+      `    {\n      "id": "${id}",\n      "vendor": "v",\n      "date": "${date}",\n      "title": "t${id}",\n      "kind": "other",\n      "breaking": false,\n      "endpoints": [\n        {\n          "method": "GET",\n          "path": "/p"\n        }\n      ],\n      "replacements": [],\n      "resources": [],\n      "fields": [],\n      "events": [],\n      "api_version": null,\n      "scope_prefix": null,\n      "exceptions": [],\n      "sunset_date": null,\n      "quote": "q",\n      "url": "u"\n    }`;
     const expected =
       '{\n  "schema_version": 1,\n  "vendor": "v",\n  "pages": {\n    "a": {\n      "status": "new",\n      "checked": "c"\n    },\n    "b": {\n      "status": "same",\n      "checked": "c"\n    }\n  },\n  "entries": [\n' +
       [entry("z", "2026-02-01"), entry("a", "2026-01-01"), entry("b", "2026-01-01")].join(",\n") +
@@ -251,5 +251,65 @@ describe("store", () => {
   it("returns an empty store when missing", () => {
     expect(readStore(root, "nope")).toEqual({ schema_version: 1, vendor: "nope", pages: {}, entries: [] });
     expect(existsSync(storePath(root, "nope"))).toBe(false);
+  });
+});
+
+describe("choosing which index links to read", () => {
+  const L = (day: string, slug: string) => `https://docs.example/changelog/endive/${day}/${slug}`;
+  const rows = [
+    `| [Removes a thing](${L("2026-09-30", "removes-a-thing")}.md) | Payments | Breaking | api |`,
+    `| [Adds a thing](${L("2026-09-30", "adds-a-thing")}) | Payments | Non-breaking | api |`,
+    `| [Old removal](${L("2024-01-10", "old-removal")}) | Billing | Breaking | api |`,
+  ].join("\n");
+  const links = [L("2026-09-30", "removes-a-thing"), L("2026-09-30", "adds-a-thing"), L("2024-01-10", "old-removal")];
+  const docs = () => {
+    const d: Record<string, ScrapeDoc> = { [S]: { markdown: rows, links, ...ct("new") } };
+    for (const l of links) d[l] = entryDoc;
+    return d;
+  };
+  const filtered: Vendor = { ...stripe, docs: [{ ...stripe.docs[0], linkLine: "\\| Breaking \\|" }] };
+
+  it("reads only links whose index line matches the vendor's linkLine", async () => {
+    const fc = new FakeFirecrawl(docs());
+    const r = await watch(fc, [filtered], root, t(1));
+    expect(fc.calls.slice(1).map((c) => c.url)).toEqual([links[0], links[2]]);
+    expect(r[0].pages[0].warning).toBeUndefined();
+    expect(Object.hasOwn(readStore(root, "stripe").pages, links[1])).toBe(false);
+  });
+
+  it("skips links dated before --since", async () => {
+    const fc = new FakeFirecrawl(docs());
+    const r = await watch(fc, [filtered], root, t(1), { since: "2025-01-01" });
+    expect(fc.calls.slice(1).map((c) => c.url)).toEqual([links[0]]);
+    expect(r[0].pages[0].warning).toBeUndefined();
+  });
+
+  it("says so when linkLine matches no line that holds a link", async () => {
+    const fc = new FakeFirecrawl({ [S]: { markdown: "nothing here", links, ...ct("new") } });
+    const r = await watch(fc, [filtered], root, t(1));
+    expect(fc.calls).toHaveLength(1);
+    expect(r[0].pages[0].warning).toBe("no link passed linkLine: 3 links skipped");
+  });
+});
+
+describe("a page the store has never recorded", () => {
+  it("is extracted even when the service reports it unchanged", async () => {
+    const fc = new FakeFirecrawl({ [A]: abDoc("same") });
+    const r = await watch(fc, [abacate], root, t(1));
+    expect(r[0].newEntries.length).toBeGreaterThan(0);
+    const again = await watch(fc, [abacate], root, t(2));
+    expect(again[0].newEntries).toEqual([]);
+    expect(fc.calls).toHaveLength(3);
+  });
+});
+
+describe("kept pages", () => {
+  it("an extraction keeps the raw page, and its entries can be rebuilt without the network", async () => {
+    const { cachedEntries } = await import("../src/extract.js");
+    const fc = new FakeFirecrawl({ [A]: abDoc("new") });
+    const r = await watch(fc, [abacate], root, t(1));
+    const kept = cachedEntries(root, abacate);
+    expect(kept.map((p) => p.url)).toEqual([A]);
+    expect(kept[0].entries.map((e) => e.id).sort()).toEqual(r[0].newEntries.map((e) => e.id).sort());
   });
 });

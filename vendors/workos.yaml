@@ -1,0 +1,50 @@
+id: workos
+name: WorkOS
+docs:
+  - url: https://workos.com/changelog
+    mode: links
+    entryLink: '^https://(?:www\.)?workos\.com/changelog/[^/?#]+$'
+hosts:
+  - api.workos.com
+sdk:
+  package: "@workos-inc/node"
+  methods:
+    userManagement.getUser: GET /user_management/users/:id
+    userManagement.listUsers: GET /user_management/users
+    userManagement.createUser: POST /user_management/users
+    userManagement.updateUser: PUT /user_management/users/:id
+    userManagement.deleteUser: DELETE /user_management/users/:id
+    userManagement.authenticateWithCode: POST /user_management/authenticate
+    userManagement.authenticateWithPassword: POST /user_management/authenticate
+    userManagement.authenticateWithMagicAuth: POST /user_management/authenticate
+    userManagement.authenticateWithRefreshToken: POST /user_management/authenticate
+    userManagement.authenticateWithTotp: POST /user_management/authenticate
+    userManagement.authenticateWithEmailVerification: POST /user_management/authenticate
+    userManagement.authenticateWithOrganizationSelection: POST /user_management/authenticate
+    userManagement.listOrganizationMemberships: GET /user_management/organization_memberships
+    userManagement.createOrganizationMembership: POST /user_management/organization_memberships
+    userManagement.listInvitations: GET /user_management/invitations
+    userManagement.sendInvitation: POST /user_management/invitations
+    sso.getProfileAndToken: POST /sso/token
+    sso.getProfile: GET /sso/profile
+    sso.listConnections: GET /connections
+    sso.getConnection: GET /connections/:id
+    sso.deleteConnection: DELETE /connections/:id
+    organizations.listOrganizations: GET /organizations
+    organizations.createOrganization: POST /organizations
+    organizations.getOrganization: GET /organizations/:id
+    organizations.updateOrganization: PUT /organizations/:id
+    organizations.deleteOrganization: DELETE /organizations/:id
+    directorySync.listDirectories: GET /directories
+    directorySync.getDirectory: GET /directories/:id
+    directorySync.deleteDirectory: DELETE /directories/:id
+    directorySync.listUsers: GET /directory_users
+    directorySync.getUser: GET /directory_users/:id
+    directorySync.listGroups: GET /directory_groups
+    directorySync.getGroup: GET /directory_groups/:id
+resources:
+  Users: [/user_management/users]
+  Organizations: [/organizations]
+  Connections: [/connections]
+  Directories: [/directories]
+  Invitations: [/user_management/invitations]

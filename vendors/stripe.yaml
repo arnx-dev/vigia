@@ -1,23 +1,1254 @@
 id: stripe
 name: Stripe
 docs:
-  - url: https://docs.stripe.com/changelog
+  - url: https://docs.stripe.com/changelog.md
     mode: links
     entryLink: '^https://docs\.stripe\.com/changelog/[^/?#]+/\d{4}-\d{2}-\d{2}/[^/?#]+?(?:\.md)?$'
+    # Stripe's index marks each entry Breaking or Non-breaking; only breaking entries are read.
+    linkLine: '\| Breaking \|'
 hosts:
   - api.stripe.com
 sdk:
   package: stripe
   methods:
-    checkout.sessions.create: POST /v1/checkout/sessions
-    paymentIntents.create: POST /v1/payment_intents
-    customers.create: POST /v1/customers
+    accountLinks.create: POST /v1/account_links
+    accountSessions.create: POST /v1/account_sessions
+    accounts.create: POST /v1/accounts
+    accounts.createExternalAccount: POST /v1/accounts/:id/external_accounts
+    accounts.createLoginLink: POST /v1/accounts/:id/login_links
+    accounts.createPerson: POST /v1/accounts/:id/persons
+    accounts.del: DELETE /v1/accounts/:id
+    accounts.deleteExternalAccount: DELETE /v1/accounts/:id/external_accounts/:id
+    accounts.deletePerson: DELETE /v1/accounts/:id/persons/:id
+    accounts.list: GET /v1/accounts
+    accounts.listCapabilities: GET /v1/accounts/:id/capabilities
+    accounts.listExternalAccounts: GET /v1/accounts/:id/external_accounts
+    accounts.listPersons: GET /v1/accounts/:id/persons
+    accounts.reject: POST /v1/accounts/:id/reject
+    accounts.retrieveCapability: GET /v1/accounts/:id/capabilities/:id
+    accounts.retrieveCurrent: GET /v1/account
+    accounts.retrieveExternalAccount: GET /v1/accounts/:id/external_accounts/:id
+    accounts.retrievePerson: GET /v1/accounts/:id/persons/:id
+    accounts.unreject: POST /v1/accounts/:id/unreject
+    accounts.update: POST /v1/accounts/:id
+    accounts.updateCapability: POST /v1/accounts/:id/capabilities/:id
+    accounts.updateExternalAccount: POST /v1/accounts/:id/external_accounts/:id
+    accounts.updatePerson: POST /v1/accounts/:id/persons/:id
+    applePayDomains.create: POST /v1/apple_pay/domains
+    applePayDomains.del: DELETE /v1/apple_pay/domains/:id
+    applePayDomains.list: GET /v1/apple_pay/domains
+    applePayDomains.retrieve: GET /v1/apple_pay/domains/:id
+    applicationFees.createRefund: POST /v1/application_fees/:id/refunds
+    applicationFees.list: GET /v1/application_fees
+    applicationFees.listRefunds: GET /v1/application_fees/:id/refunds
+    applicationFees.retrieve: GET /v1/application_fees/:id
+    applicationFees.retrieveRefund: GET /v1/application_fees/:id/refunds/:id
+    applicationFees.updateRefund: POST /v1/application_fees/:id/refunds/:id
+    apps.installs.create: POST /v1/apps/installs
+    apps.installs.list: GET /v1/apps/installs
+    apps.installs.retrieve: GET /v1/apps/installs/:id
+    apps.installs.uninstall: POST /v1/apps/installs/:id/uninstall
+    apps.installs.update: POST /v1/apps/installs/:id
+    apps.secrets.create: POST /v1/apps/secrets
+    apps.secrets.deleteWhere: POST /v1/apps/secrets/delete
+    apps.secrets.find: GET /v1/apps/secrets/find
+    apps.secrets.list: GET /v1/apps/secrets
+    balance.retrieve: GET /v1/balance
+    balanceSettings.retrieve: GET /v1/balance_settings
+    balanceSettings.update: POST /v1/balance_settings
+    balanceTransactions.list: GET /v1/balance_transactions
+    balanceTransactions.retrieve: GET /v1/balance_transactions/:id
+    billing.alerts.activate: POST /v1/billing/alerts/:id/activate
+    billing.alerts.archive: POST /v1/billing/alerts/:id/archive
+    billing.alerts.create: POST /v1/billing/alerts
+    billing.alerts.deactivate: POST /v1/billing/alerts/:id/deactivate
+    billing.alerts.list: GET /v1/billing/alerts
+    billing.alerts.retrieve: GET /v1/billing/alerts/:id
+    billing.creditBalanceSummary.retrieve: GET /v1/billing/credit_balance_summary
+    billing.creditBalanceTransactions.list: GET /v1/billing/credit_balance_transactions
+    billing.creditBalanceTransactions.retrieve: GET /v1/billing/credit_balance_transactions/:id
+    billing.creditGrants.create: POST /v1/billing/credit_grants
+    billing.creditGrants.expire: POST /v1/billing/credit_grants/:id/expire
+    billing.creditGrants.list: GET /v1/billing/credit_grants
+    billing.creditGrants.retrieve: GET /v1/billing/credit_grants/:id
+    billing.creditGrants.update: POST /v1/billing/credit_grants/:id
+    billing.creditGrants.voidGrant: POST /v1/billing/credit_grants/:id/void
+    billing.feedbackOptions.create: POST /v1/billing/feedback_options
+    billing.feedbackOptions.deactivate: POST /v1/billing/feedback_options/:id/deactivate
+    billing.feedbackOptions.list: GET /v1/billing/feedback_options
+    billing.feedbackOptions.retrieve: GET /v1/billing/feedback_options/:id
+    billing.feedbackOptions.update: POST /v1/billing/feedback_options/:id
+    billing.meterEventAdjustments.create: POST /v1/billing/meter_event_adjustments
+    billing.meterEvents.create: POST /v1/billing/meter_events
+    billing.meters.create: POST /v1/billing/meters
+    billing.meters.deactivate: POST /v1/billing/meters/:id/deactivate
+    billing.meters.list: GET /v1/billing/meters
+    billing.meters.listEventSummaries: GET /v1/billing/meters/:id/event_summaries
+    billing.meters.reactivate: POST /v1/billing/meters/:id/reactivate
+    billing.meters.retrieve: GET /v1/billing/meters/:id
+    billing.meters.update: POST /v1/billing/meters/:id
+    billingPortal.configurations.create: POST /v1/billing_portal/configurations
+    billingPortal.configurations.list: GET /v1/billing_portal/configurations
+    billingPortal.configurations.retrieve: GET /v1/billing_portal/configurations/:id
+    billingPortal.configurations.update: POST /v1/billing_portal/configurations/:id
+    billingPortal.sessions.create: POST /v1/billing_portal/sessions
+    charges.capture: POST /v1/charges/:id/capture
     charges.create: POST /v1/charges
+    charges.list: GET /v1/charges
+    charges.retrieve: GET /v1/charges/:id
+    charges.search: GET /v1/charges/search
+    charges.update: POST /v1/charges/:id
+    checkout.sessions.create: POST /v1/checkout/sessions
+    checkout.sessions.expire: POST /v1/checkout/sessions/:id/expire
+    checkout.sessions.list: GET /v1/checkout/sessions
+    checkout.sessions.listLineItems: GET /v1/checkout/sessions/:id/line_items
+    checkout.sessions.retrieve: GET /v1/checkout/sessions/:id
+    checkout.sessions.update: POST /v1/checkout/sessions/:id
+    climate.orders.cancel: POST /v1/climate/orders/:id/cancel
+    climate.orders.create: POST /v1/climate/orders
+    climate.orders.list: GET /v1/climate/orders
+    climate.orders.retrieve: GET /v1/climate/orders/:id
+    climate.orders.update: POST /v1/climate/orders/:id
+    climate.products.list: GET /v1/climate/products
+    climate.products.retrieve: GET /v1/climate/products/:id
+    climate.suppliers.list: GET /v1/climate/suppliers
+    climate.suppliers.retrieve: GET /v1/climate/suppliers/:id
+    confirmationTokens.retrieve: GET /v1/confirmation_tokens/:id
+    countrySpecs.list: GET /v1/country_specs
+    countrySpecs.retrieve: GET /v1/country_specs/:id
+    coupons.create: POST /v1/coupons
+    coupons.del: DELETE /v1/coupons/:id
+    coupons.list: GET /v1/coupons
+    coupons.retrieve: GET /v1/coupons/:id
+    coupons.update: POST /v1/coupons/:id
+    creditNotes.create: POST /v1/credit_notes
+    creditNotes.list: GET /v1/credit_notes
+    creditNotes.listLineItems: GET /v1/credit_notes/:id/lines
+    creditNotes.listPreviewLineItems: GET /v1/credit_notes/preview/lines
+    creditNotes.preview: GET /v1/credit_notes/preview
+    creditNotes.retrieve: GET /v1/credit_notes/:id
+    creditNotes.update: POST /v1/credit_notes/:id
+    creditNotes.voidCreditNote: POST /v1/credit_notes/:id/void
+    customerSessions.create: POST /v1/customer_sessions
+    customers.create: POST /v1/customers
+    customers.createBalanceTransaction: POST /v1/customers/:id/balance_transactions
+    customers.createFundingInstructions: POST /v1/customers/:id/funding_instructions
+    customers.createSource: POST /v1/customers/:id/sources
+    customers.createTaxId: POST /v1/customers/:id/tax_ids
+    customers.del: DELETE /v1/customers/:id
+    customers.deleteDiscount: DELETE /v1/customers/:id/discount
+    customers.deleteSource: DELETE /v1/customers/:id/sources/:id
+    customers.deleteTaxId: DELETE /v1/customers/:id/tax_ids/:id
+    customers.list: GET /v1/customers
+    customers.listBalanceTransactions: GET /v1/customers/:id/balance_transactions
+    customers.listCashBalanceTransactions: GET /v1/customers/:id/cash_balance_transactions
+    customers.listPaymentMethods: GET /v1/customers/:id/payment_methods
+    customers.listSources: GET /v1/customers/:id/sources
+    customers.listTaxIds: GET /v1/customers/:id/tax_ids
+    customers.retrieve: GET /v1/customers/:id
+    customers.retrieveBalanceTransaction: GET /v1/customers/:id/balance_transactions/:id
+    customers.retrieveCashBalance: GET /v1/customers/:id/cash_balance
+    customers.retrieveCashBalanceTransaction: GET /v1/customers/:id/cash_balance_transactions/:id
+    customers.retrievePaymentMethod: GET /v1/customers/:id/payment_methods/:id
+    customers.retrieveSource: GET /v1/customers/:id/sources/:id
+    customers.retrieveTaxId: GET /v1/customers/:id/tax_ids/:id
+    customers.search: GET /v1/customers/search
+    customers.update: POST /v1/customers/:id
+    customers.updateBalanceTransaction: POST /v1/customers/:id/balance_transactions/:id
+    customers.updateCashBalance: POST /v1/customers/:id/cash_balance
+    customers.updateSource: POST /v1/customers/:id/sources/:id
+    customers.verifySource: POST /v1/customers/:id/sources/:id/verify
+    disputes.close: POST /v1/disputes/:id/close
+    disputes.list: GET /v1/disputes
+    disputes.retrieve: GET /v1/disputes/:id
+    disputes.update: POST /v1/disputes/:id
+    entitlements.activeEntitlements.list: GET /v1/entitlements/active_entitlements
+    entitlements.activeEntitlements.retrieve: GET /v1/entitlements/active_entitlements/:id
+    entitlements.features.create: POST /v1/entitlements/features
+    entitlements.features.list: GET /v1/entitlements/features
+    entitlements.features.retrieve: GET /v1/entitlements/features/:id
+    entitlements.features.update: POST /v1/entitlements/features/:id
+    ephemeralKeys.create: POST /v1/ephemeral_keys
+    ephemeralKeys.del: DELETE /v1/ephemeral_keys/:id
+    events.list: GET /v1/events
+    events.retrieve: GET /v1/events/:id
+    exchangeRates.list: GET /v1/exchange_rates
+    exchangeRates.retrieve: GET /v1/exchange_rates/:id
+    fileLinks.create: POST /v1/file_links
+    fileLinks.list: GET /v1/file_links
+    fileLinks.retrieve: GET /v1/file_links/:id
+    fileLinks.update: POST /v1/file_links/:id
+    files.create: POST /v1/files
+    files.list: GET /v1/files
+    files.retrieve: GET /v1/files/:id
+    financialConnections.accounts.disconnect: POST /v1/financial_connections/accounts/:id/disconnect
+    financialConnections.accounts.list: GET /v1/financial_connections/accounts
+    financialConnections.accounts.listOwners: GET /v1/financial_connections/accounts/:id/owners
+    financialConnections.accounts.refresh: POST /v1/financial_connections/accounts/:id/refresh
+    financialConnections.accounts.retrieve: GET /v1/financial_connections/accounts/:id
+    financialConnections.accounts.subscribe: POST /v1/financial_connections/accounts/:id/subscribe
+    financialConnections.accounts.unsubscribe: POST /v1/financial_connections/accounts/:id/unsubscribe
+    financialConnections.sessions.create: POST /v1/financial_connections/sessions
+    financialConnections.sessions.retrieve: GET /v1/financial_connections/sessions/:id
+    financialConnections.transactions.list: GET /v1/financial_connections/transactions
+    financialConnections.transactions.retrieve: GET /v1/financial_connections/transactions/:id
+    forwarding.requests.create: POST /v1/forwarding/requests
+    forwarding.requests.list: GET /v1/forwarding/requests
+    forwarding.requests.retrieve: GET /v1/forwarding/requests/:id
+    identity.verificationReports.list: GET /v1/identity/verification_reports
+    identity.verificationReports.retrieve: GET /v1/identity/verification_reports/:id
+    identity.verificationSessions.cancel: POST /v1/identity/verification_sessions/:id/cancel
+    identity.verificationSessions.create: POST /v1/identity/verification_sessions
+    identity.verificationSessions.list: GET /v1/identity/verification_sessions
+    identity.verificationSessions.redact: POST /v1/identity/verification_sessions/:id/redact
+    identity.verificationSessions.retrieve: GET /v1/identity/verification_sessions/:id
+    identity.verificationSessions.update: POST /v1/identity/verification_sessions/:id
+    invoiceItems.create: POST /v1/invoiceitems
+    invoiceItems.del: DELETE /v1/invoiceitems/:id
+    invoiceItems.list: GET /v1/invoiceitems
+    invoiceItems.retrieve: GET /v1/invoiceitems/:id
+    invoiceItems.update: POST /v1/invoiceitems/:id
+    invoicePayments.list: GET /v1/invoice_payments
+    invoicePayments.retrieve: GET /v1/invoice_payments/:id
+    invoiceRenderingTemplates.archive: POST /v1/invoice_rendering_templates/:id/archive
+    invoiceRenderingTemplates.list: GET /v1/invoice_rendering_templates
+    invoiceRenderingTemplates.retrieve: GET /v1/invoice_rendering_templates/:id
+    invoiceRenderingTemplates.unarchive: POST /v1/invoice_rendering_templates/:id/unarchive
+    invoices.addLines: POST /v1/invoices/:id/add_lines
+    invoices.attachPayment: POST /v1/invoices/:id/attach_payment
+    invoices.create: POST /v1/invoices
+    invoices.createPreview: POST /v1/invoices/create_preview
+    invoices.del: DELETE /v1/invoices/:id
+    invoices.finalizeInvoice: POST /v1/invoices/:id/finalize
+    invoices.list: GET /v1/invoices
+    invoices.listLineItems: GET /v1/invoices/:id/lines
+    invoices.listUpcomingLines: GET /v1/invoices/upcoming/lines
+    invoices.markUncollectible: POST /v1/invoices/:id/mark_uncollectible
+    invoices.pay: POST /v1/invoices/:id/pay
+    invoices.removeLines: POST /v1/invoices/:id/remove_lines
+    invoices.retrieve: GET /v1/invoices/:id
+    invoices.retrieveUpcoming: GET /v1/invoices/upcoming
+    invoices.search: GET /v1/invoices/search
+    invoices.sendInvoice: POST /v1/invoices/:id/send
+    invoices.update: POST /v1/invoices/:id
+    invoices.updateLineItem: POST /v1/invoices/:id/lines/:id
+    invoices.updateLines: POST /v1/invoices/:id/update_lines
+    invoices.voidInvoice: POST /v1/invoices/:id/void
+    issuing.authorizations.approve: POST /v1/issuing/authorizations/:id/approve
+    issuing.authorizations.decline: POST /v1/issuing/authorizations/:id/decline
+    issuing.authorizations.list: GET /v1/issuing/authorizations
+    issuing.authorizations.retrieve: GET /v1/issuing/authorizations/:id
+    issuing.authorizations.update: POST /v1/issuing/authorizations/:id
+    issuing.cardholders.create: POST /v1/issuing/cardholders
+    issuing.cardholders.list: GET /v1/issuing/cardholders
+    issuing.cardholders.retrieve: GET /v1/issuing/cardholders/:id
+    issuing.cardholders.update: POST /v1/issuing/cardholders/:id
+    issuing.cards.create: POST /v1/issuing/cards
+    issuing.cards.list: GET /v1/issuing/cards
+    issuing.cards.retrieve: GET /v1/issuing/cards/:id
+    issuing.cards.update: POST /v1/issuing/cards/:id
+    issuing.disputes.create: POST /v1/issuing/disputes
+    issuing.disputes.list: GET /v1/issuing/disputes
+    issuing.disputes.retrieve: GET /v1/issuing/disputes/:id
+    issuing.disputes.submit: POST /v1/issuing/disputes/:id/submit
+    issuing.disputes.update: POST /v1/issuing/disputes/:id
+    issuing.personalizationDesigns.create: POST /v1/issuing/personalization_designs
+    issuing.personalizationDesigns.list: GET /v1/issuing/personalization_designs
+    issuing.personalizationDesigns.retrieve: GET /v1/issuing/personalization_designs/:id
+    issuing.personalizationDesigns.update: POST /v1/issuing/personalization_designs/:id
+    issuing.physicalBundles.list: GET /v1/issuing/physical_bundles
+    issuing.physicalBundles.retrieve: GET /v1/issuing/physical_bundles/:id
+    issuing.tokens.list: GET /v1/issuing/tokens
+    issuing.tokens.retrieve: GET /v1/issuing/tokens/:id
+    issuing.tokens.update: POST /v1/issuing/tokens/:id
+    issuing.transactions.list: GET /v1/issuing/transactions
+    issuing.transactions.retrieve: GET /v1/issuing/transactions/:id
+    issuing.transactions.update: POST /v1/issuing/transactions/:id
+    mandates.retrieve: GET /v1/mandates/:id
+    paymentAttemptRecords.list: GET /v1/payment_attempt_records
+    paymentAttemptRecords.retrieve: GET /v1/payment_attempt_records/:id
+    paymentIntents.applyCustomerBalance: POST /v1/payment_intents/:id/apply_customer_balance
+    paymentIntents.cancel: POST /v1/payment_intents/:id/cancel
+    paymentIntents.capture: POST /v1/payment_intents/:id/capture
+    paymentIntents.confirm: POST /v1/payment_intents/:id/confirm
+    paymentIntents.create: POST /v1/payment_intents
+    paymentIntents.incrementAuthorization: POST /v1/payment_intents/:id/increment_authorization
+    paymentIntents.list: GET /v1/payment_intents
+    paymentIntents.listAmountDetailsLineItems: GET /v1/payment_intents/:id/amount_details_line_items
+    paymentIntents.retrieve: GET /v1/payment_intents/:id
+    paymentIntents.search: GET /v1/payment_intents/search
+    paymentIntents.update: POST /v1/payment_intents/:id
+    paymentIntents.verifyMicrodeposits: POST /v1/payment_intents/:id/verify_microdeposits
+    paymentLinks.create: POST /v1/payment_links
+    paymentLinks.list: GET /v1/payment_links
+    paymentLinks.listLineItems: GET /v1/payment_links/:id/line_items
+    paymentLinks.retrieve: GET /v1/payment_links/:id
+    paymentLinks.update: POST /v1/payment_links/:id
+    paymentMethodConfigurations.create: POST /v1/payment_method_configurations
+    paymentMethodConfigurations.list: GET /v1/payment_method_configurations
+    paymentMethodConfigurations.retrieve: GET /v1/payment_method_configurations/:id
+    paymentMethodConfigurations.update: POST /v1/payment_method_configurations/:id
+    paymentMethodDomains.create: POST /v1/payment_method_domains
+    paymentMethodDomains.list: GET /v1/payment_method_domains
+    paymentMethodDomains.retrieve: GET /v1/payment_method_domains/:id
+    paymentMethodDomains.update: POST /v1/payment_method_domains/:id
+    paymentMethodDomains.validate: POST /v1/payment_method_domains/:id/validate
+    paymentMethods.attach: POST /v1/payment_methods/:id/attach
+    paymentMethods.create: POST /v1/payment_methods
+    paymentMethods.detach: POST /v1/payment_methods/:id/detach
+    paymentMethods.list: GET /v1/payment_methods
+    paymentMethods.retrieve: GET /v1/payment_methods/:id
+    paymentMethods.update: POST /v1/payment_methods/:id
+    paymentRecords.list: GET /v1/payment_records
+    paymentRecords.reportPayment: POST /v1/payment_records/report_payment
+    paymentRecords.reportPaymentAttempt: POST /v1/payment_records/:id/report_payment_attempt
+    paymentRecords.reportPaymentAttemptCanceled: POST /v1/payment_records/:id/report_payment_attempt_canceled
+    paymentRecords.reportPaymentAttemptFailed: POST /v1/payment_records/:id/report_payment_attempt_failed
+    paymentRecords.reportPaymentAttemptGuaranteed: POST /v1/payment_records/:id/report_payment_attempt_guaranteed
+    paymentRecords.reportPaymentAttemptInformational: POST /v1/payment_records/:id/report_payment_attempt_informational
+    paymentRecords.reportRefund: POST /v1/payment_records/:id/report_refund
+    paymentRecords.retrieve: GET /v1/payment_records/:id
+    payouts.cancel: POST /v1/payouts/:id/cancel
+    payouts.create: POST /v1/payouts
+    payouts.list: GET /v1/payouts
+    payouts.retrieve: GET /v1/payouts/:id
+    payouts.reverse: POST /v1/payouts/:id/reverse
+    payouts.update: POST /v1/payouts/:id
+    plans.create: POST /v1/plans
+    plans.del: DELETE /v1/plans/:id
+    plans.list: GET /v1/plans
+    plans.retrieve: GET /v1/plans/:id
+    plans.update: POST /v1/plans/:id
+    prices.create: POST /v1/prices
+    prices.list: GET /v1/prices
+    prices.retrieve: GET /v1/prices/:id
+    prices.search: GET /v1/prices/search
+    prices.update: POST /v1/prices/:id
+    productCatalog.trialOffers.create: POST /v1/product_catalog/trial_offers
+    productCatalog.trialOffers.list: GET /v1/product_catalog/trial_offers
+    productCatalog.trialOffers.retrieve: GET /v1/product_catalog/trial_offers/:id
+    productCatalog.trialOffers.update: POST /v1/product_catalog/trial_offers/:id
+    products.create: POST /v1/products
+    products.createFeature: POST /v1/products/:id/features
+    products.del: DELETE /v1/products/:id
+    products.deleteFeature: DELETE /v1/products/:id/features/:id
+    products.list: GET /v1/products
+    products.listFeatures: GET /v1/products/:id/features
+    products.retrieve: GET /v1/products/:id
+    products.retrieveFeature: GET /v1/products/:id/features/:id
+    products.search: GET /v1/products/search
+    products.update: POST /v1/products/:id
+    promotionCodes.create: POST /v1/promotion_codes
+    promotionCodes.list: GET /v1/promotion_codes
+    promotionCodes.retrieve: GET /v1/promotion_codes/:id
+    promotionCodes.update: POST /v1/promotion_codes/:id
+    quotes.accept: POST /v1/quotes/:id/accept
+    quotes.cancel: POST /v1/quotes/:id/cancel
+    quotes.create: POST /v1/quotes
+    quotes.finalizeQuote: POST /v1/quotes/:id/finalize
+    quotes.list: GET /v1/quotes
+    quotes.listComputedUpfrontLineItems: GET /v1/quotes/:id/computed_upfront_line_items
+    quotes.listLineItems: GET /v1/quotes/:id/line_items
+    quotes.pdf: GET /v1/quotes/:id/pdf
+    quotes.retrieve: GET /v1/quotes/:id
+    quotes.update: POST /v1/quotes/:id
+    radar.earlyFraudWarnings.list: GET /v1/radar/early_fraud_warnings
+    radar.earlyFraudWarnings.retrieve: GET /v1/radar/early_fraud_warnings/:id
+    radar.paymentEvaluations.create: POST /v1/radar/payment_evaluations
+    radar.valueListItems.create: POST /v1/radar/value_list_items
+    radar.valueListItems.del: DELETE /v1/radar/value_list_items/:id
+    radar.valueListItems.list: GET /v1/radar/value_list_items
+    radar.valueListItems.retrieve: GET /v1/radar/value_list_items/:id
+    radar.valueLists.create: POST /v1/radar/value_lists
+    radar.valueLists.del: DELETE /v1/radar/value_lists/:id
+    radar.valueLists.list: GET /v1/radar/value_lists
+    radar.valueLists.retrieve: GET /v1/radar/value_lists/:id
+    radar.valueLists.update: POST /v1/radar/value_lists/:id
+    refunds.cancel: POST /v1/refunds/:id/cancel
+    refunds.create: POST /v1/refunds
+    refunds.list: GET /v1/refunds
+    refunds.retrieve: GET /v1/refunds/:id
+    refunds.update: POST /v1/refunds/:id
+    reporting.reportRuns.create: POST /v1/reporting/report_runs
+    reporting.reportRuns.list: GET /v1/reporting/report_runs
+    reporting.reportRuns.retrieve: GET /v1/reporting/report_runs/:id
+    reporting.reportTypes.list: GET /v1/reporting/report_types
+    reporting.reportTypes.retrieve: GET /v1/reporting/report_types/:id
+    reviews.approve: POST /v1/reviews/:id/approve
+    reviews.list: GET /v1/reviews
+    reviews.retrieve: GET /v1/reviews/:id
+    setupAttempts.list: GET /v1/setup_attempts
+    setupIntents.cancel: POST /v1/setup_intents/:id/cancel
+    setupIntents.confirm: POST /v1/setup_intents/:id/confirm
+    setupIntents.create: POST /v1/setup_intents
+    setupIntents.list: GET /v1/setup_intents
+    setupIntents.retrieve: GET /v1/setup_intents/:id
+    setupIntents.update: POST /v1/setup_intents/:id
+    setupIntents.verifyMicrodeposits: POST /v1/setup_intents/:id/verify_microdeposits
+    shippingRates.create: POST /v1/shipping_rates
+    shippingRates.list: GET /v1/shipping_rates
+    shippingRates.retrieve: GET /v1/shipping_rates/:id
+    shippingRates.update: POST /v1/shipping_rates/:id
+    sigma.scheduledQueryRuns.list: GET /v1/sigma/scheduled_query_runs
+    sigma.scheduledQueryRuns.retrieve: GET /v1/sigma/scheduled_query_runs/:id
+    sources.create: POST /v1/sources
+    sources.listSourceTransactions: GET /v1/sources/:id/source_transactions
+    sources.retrieve: GET /v1/sources/:id
+    sources.update: POST /v1/sources/:id
+    sources.verify: POST /v1/sources/:id/verify
+    subscriptionItems.create: POST /v1/subscription_items
+    subscriptionItems.createUsageRecord: POST /v1/subscription_items/:id/usage_records
+    subscriptionItems.del: DELETE /v1/subscription_items/:id
+    subscriptionItems.list: GET /v1/subscription_items
+    subscriptionItems.listUsageRecordSummaries: GET /v1/subscription_items/:id/usage_record_summaries
+    subscriptionItems.retrieve: GET /v1/subscription_items/:id
+    subscriptionItems.update: POST /v1/subscription_items/:id
+    subscriptionSchedules.cancel: POST /v1/subscription_schedules/:id/cancel
+    subscriptionSchedules.create: POST /v1/subscription_schedules
+    subscriptionSchedules.list: GET /v1/subscription_schedules
+    subscriptionSchedules.release: POST /v1/subscription_schedules/:id/release
+    subscriptionSchedules.retrieve: GET /v1/subscription_schedules/:id
+    subscriptionSchedules.update: POST /v1/subscription_schedules/:id
+    subscriptions.cancel: DELETE /v1/subscriptions/:id
+    subscriptions.create: POST /v1/subscriptions
+    subscriptions.deleteDiscount: DELETE /v1/subscriptions/:id/discount
+    subscriptions.list: GET /v1/subscriptions
+    subscriptions.migrate: POST /v1/subscriptions/:id/migrate
+    subscriptions.pause: POST /v1/subscriptions/:id/pause
+    subscriptions.resume: POST /v1/subscriptions/:id/resume
+    subscriptions.retrieve: GET /v1/subscriptions/:id
+    subscriptions.search: GET /v1/subscriptions/search
+    subscriptions.update: POST /v1/subscriptions/:id
+    tax.associations.find: GET /v1/tax/associations/find
+    tax.calculations.create: POST /v1/tax/calculations
+    tax.calculations.listLineItems: GET /v1/tax/calculations/:id/line_items
+    tax.calculations.retrieve: GET /v1/tax/calculations/:id
+    tax.locations.create: POST /v1/tax/locations
+    tax.locations.list: GET /v1/tax/locations
+    tax.locations.retrieve: GET /v1/tax/locations/:id
+    tax.registrations.create: POST /v1/tax/registrations
+    tax.registrations.list: GET /v1/tax/registrations
+    tax.registrations.retrieve: GET /v1/tax/registrations/:id
+    tax.registrations.update: POST /v1/tax/registrations/:id
+    tax.settings.retrieve: GET /v1/tax/settings
+    tax.settings.update: POST /v1/tax/settings
+    tax.transactions.createFromCalculation: POST /v1/tax/transactions/create_from_calculation
+    tax.transactions.createReversal: POST /v1/tax/transactions/create_reversal
+    tax.transactions.listLineItems: GET /v1/tax/transactions/:id/line_items
+    tax.transactions.retrieve: GET /v1/tax/transactions/:id
+    taxCodes.list: GET /v1/tax_codes
+    taxCodes.retrieve: GET /v1/tax_codes/:id
+    taxIds.create: POST /v1/tax_ids
+    taxIds.del: DELETE /v1/tax_ids/:id
+    taxIds.list: GET /v1/tax_ids
+    taxIds.retrieve: GET /v1/tax_ids/:id
+    taxRates.create: POST /v1/tax_rates
+    taxRates.list: GET /v1/tax_rates
+    taxRates.retrieve: GET /v1/tax_rates/:id
+    taxRates.update: POST /v1/tax_rates/:id
+    terminal.configurations.create: POST /v1/terminal/configurations
+    terminal.configurations.del: DELETE /v1/terminal/configurations/:id
+    terminal.configurations.list: GET /v1/terminal/configurations
+    terminal.configurations.retrieve: GET /v1/terminal/configurations/:id
+    terminal.configurations.update: POST /v1/terminal/configurations/:id
+    terminal.connectionTokens.create: POST /v1/terminal/connection_tokens
+    terminal.locations.create: POST /v1/terminal/locations
+    terminal.locations.del: DELETE /v1/terminal/locations/:id
+    terminal.locations.list: GET /v1/terminal/locations
+    terminal.locations.retrieve: GET /v1/terminal/locations/:id
+    terminal.locations.update: POST /v1/terminal/locations/:id
+    terminal.onboardingLinks.create: POST /v1/terminal/onboarding_links
+    terminal.readers.cancelAction: POST /v1/terminal/readers/:id/cancel_action
+    terminal.readers.collectInputs: POST /v1/terminal/readers/:id/collect_inputs
+    terminal.readers.collectPaymentMethod: POST /v1/terminal/readers/:id/collect_payment_method
+    terminal.readers.confirmPaymentIntent: POST /v1/terminal/readers/:id/confirm_payment_intent
+    terminal.readers.create: POST /v1/terminal/readers
+    terminal.readers.del: DELETE /v1/terminal/readers/:id
+    terminal.readers.list: GET /v1/terminal/readers
+    terminal.readers.processPaymentIntent: POST /v1/terminal/readers/:id/process_payment_intent
+    terminal.readers.processSetupIntent: POST /v1/terminal/readers/:id/process_setup_intent
+    terminal.readers.refundPayment: POST /v1/terminal/readers/:id/refund_payment
+    terminal.readers.retrieve: GET /v1/terminal/readers/:id
+    terminal.readers.setReaderDisplay: POST /v1/terminal/readers/:id/set_reader_display
+    terminal.readers.update: POST /v1/terminal/readers/:id
+    testHelpers.confirmationTokens.create: POST /v1/test_helpers/confirmation_tokens
+    testHelpers.customers.fundCashBalance: POST /v1/test_helpers/customers/:id/fund_cash_balance
+    testHelpers.issuing.authorizations.capture: POST /v1/test_helpers/issuing/authorizations/:id/capture
+    testHelpers.issuing.authorizations.create: POST /v1/test_helpers/issuing/authorizations
+    testHelpers.issuing.authorizations.expire: POST /v1/test_helpers/issuing/authorizations/:id/expire
+    testHelpers.issuing.authorizations.finalizeAmount: POST /v1/test_helpers/issuing/authorizations/:id/finalize_amount
+    testHelpers.issuing.authorizations.increment: POST /v1/test_helpers/issuing/authorizations/:id/increment
+    testHelpers.issuing.authorizations.respond: POST /v1/test_helpers/issuing/authorizations/:id/fraud_challenges/respond
+    testHelpers.issuing.authorizations.reverse: POST /v1/test_helpers/issuing/authorizations/:id/reverse
+    testHelpers.issuing.cards.deliverCard: POST /v1/test_helpers/issuing/cards/:id/shipping/deliver
+    testHelpers.issuing.cards.failCard: POST /v1/test_helpers/issuing/cards/:id/shipping/fail
+    testHelpers.issuing.cards.returnCard: POST /v1/test_helpers/issuing/cards/:id/shipping/return
+    testHelpers.issuing.cards.shipCard: POST /v1/test_helpers/issuing/cards/:id/shipping/ship
+    testHelpers.issuing.cards.submitCard: POST /v1/test_helpers/issuing/cards/:id/shipping/submit
+    testHelpers.issuing.personalizationDesigns.activate: POST /v1/test_helpers/issuing/personalization_designs/:id/activate
+    testHelpers.issuing.personalizationDesigns.deactivate: POST /v1/test_helpers/issuing/personalization_designs/:id/deactivate
+    testHelpers.issuing.personalizationDesigns.reject: POST /v1/test_helpers/issuing/personalization_designs/:id/reject
+    testHelpers.issuing.transactions.createForceCapture: POST /v1/test_helpers/issuing/transactions/create_force_capture
+    testHelpers.issuing.transactions.createUnlinkedRefund: POST /v1/test_helpers/issuing/transactions/create_unlinked_refund
+    testHelpers.issuing.transactions.refund: POST /v1/test_helpers/issuing/transactions/:id/refund
+    testHelpers.refunds.expire: POST /v1/test_helpers/refunds/:id/expire
+    testHelpers.terminal.readers.presentPaymentMethod: POST /v1/test_helpers/terminal/readers/:id/present_payment_method
+    testHelpers.terminal.readers.succeedInputCollection: POST /v1/test_helpers/terminal/readers/:id/succeed_input_collection
+    testHelpers.terminal.readers.timeoutInputCollection: POST /v1/test_helpers/terminal/readers/:id/timeout_input_collection
+    testHelpers.testClocks.advance: POST /v1/test_helpers/test_clocks/:id/advance
+    testHelpers.testClocks.create: POST /v1/test_helpers/test_clocks
+    testHelpers.testClocks.del: DELETE /v1/test_helpers/test_clocks/:id
+    testHelpers.testClocks.list: GET /v1/test_helpers/test_clocks
+    testHelpers.testClocks.retrieve: GET /v1/test_helpers/test_clocks/:id
+    testHelpers.treasury.inboundTransfers.fail: POST /v1/test_helpers/treasury/inbound_transfers/:id/fail
+    testHelpers.treasury.inboundTransfers.returnInboundTransfer: POST /v1/test_helpers/treasury/inbound_transfers/:id/return
+    testHelpers.treasury.inboundTransfers.succeed: POST /v1/test_helpers/treasury/inbound_transfers/:id/succeed
+    testHelpers.treasury.outboundPayments.fail: POST /v1/test_helpers/treasury/outbound_payments/:id/fail
+    testHelpers.treasury.outboundPayments.post: POST /v1/test_helpers/treasury/outbound_payments/:id/post
+    testHelpers.treasury.outboundPayments.returnOutboundPayment: POST /v1/test_helpers/treasury/outbound_payments/:id/return
+    testHelpers.treasury.outboundPayments.update: POST /v1/test_helpers/treasury/outbound_payments/:id
+    testHelpers.treasury.outboundTransfers.fail: POST /v1/test_helpers/treasury/outbound_transfers/:id/fail
+    testHelpers.treasury.outboundTransfers.post: POST /v1/test_helpers/treasury/outbound_transfers/:id/post
+    testHelpers.treasury.outboundTransfers.returnOutboundTransfer: POST /v1/test_helpers/treasury/outbound_transfers/:id/return
+    testHelpers.treasury.outboundTransfers.update: POST /v1/test_helpers/treasury/outbound_transfers/:id
+    testHelpers.treasury.receivedCredits.create: POST /v1/test_helpers/treasury/received_credits
+    testHelpers.treasury.receivedDebits.create: POST /v1/test_helpers/treasury/received_debits
+    threeDSecure.authentications.cancel: POST /v1/three_d_secure/authentications/:id/cancel
+    threeDSecure.authentications.create: POST /v1/three_d_secure/authentications
+    threeDSecure.authentications.list: GET /v1/three_d_secure/authentications
+    threeDSecure.authentications.retrieve: GET /v1/three_d_secure/authentications/:id
+    threeDSecure.authentications.submit: POST /v1/three_d_secure/authentications/:id/submit
+    tokens.create: POST /v1/tokens
+    tokens.retrieve: GET /v1/tokens/:id
+    topups.cancel: POST /v1/topups/:id/cancel
+    topups.create: POST /v1/topups
+    topups.list: GET /v1/topups
+    topups.retrieve: GET /v1/topups/:id
+    topups.update: POST /v1/topups/:id
+    transfers.create: POST /v1/transfers
+    transfers.createReversal: POST /v1/transfers/:id/reversals
+    transfers.list: GET /v1/transfers
+    transfers.listReversals: GET /v1/transfers/:id/reversals
+    transfers.retrieve: GET /v1/transfers/:id
+    transfers.retrieveReversal: GET /v1/transfers/:id/reversals/:id
+    transfers.update: POST /v1/transfers/:id
+    transfers.updateReversal: POST /v1/transfers/:id/reversals/:id
+    treasury.creditReversals.create: POST /v1/treasury/credit_reversals
+    treasury.creditReversals.list: GET /v1/treasury/credit_reversals
+    treasury.creditReversals.retrieve: GET /v1/treasury/credit_reversals/:id
+    treasury.debitReversals.create: POST /v1/treasury/debit_reversals
+    treasury.debitReversals.list: GET /v1/treasury/debit_reversals
+    treasury.debitReversals.retrieve: GET /v1/treasury/debit_reversals/:id
+    treasury.financialAccounts.close: POST /v1/treasury/financial_accounts/:id/close
+    treasury.financialAccounts.create: POST /v1/treasury/financial_accounts
+    treasury.financialAccounts.list: GET /v1/treasury/financial_accounts
+    treasury.financialAccounts.retrieve: GET /v1/treasury/financial_accounts/:id
+    treasury.financialAccounts.retrieveFeatures: GET /v1/treasury/financial_accounts/:id/features
+    treasury.financialAccounts.update: POST /v1/treasury/financial_accounts/:id
+    treasury.financialAccounts.updateFeatures: POST /v1/treasury/financial_accounts/:id/features
+    treasury.inboundTransfers.cancel: POST /v1/treasury/inbound_transfers/:id/cancel
+    treasury.inboundTransfers.create: POST /v1/treasury/inbound_transfers
+    treasury.inboundTransfers.list: GET /v1/treasury/inbound_transfers
+    treasury.inboundTransfers.retrieve: GET /v1/treasury/inbound_transfers/:id
+    treasury.outboundPayments.cancel: POST /v1/treasury/outbound_payments/:id/cancel
+    treasury.outboundPayments.create: POST /v1/treasury/outbound_payments
+    treasury.outboundPayments.list: GET /v1/treasury/outbound_payments
+    treasury.outboundPayments.retrieve: GET /v1/treasury/outbound_payments/:id
+    treasury.outboundTransfers.cancel: POST /v1/treasury/outbound_transfers/:id/cancel
+    treasury.outboundTransfers.create: POST /v1/treasury/outbound_transfers
+    treasury.outboundTransfers.list: GET /v1/treasury/outbound_transfers
+    treasury.outboundTransfers.retrieve: GET /v1/treasury/outbound_transfers/:id
+    treasury.receivedCredits.list: GET /v1/treasury/received_credits
+    treasury.receivedCredits.retrieve: GET /v1/treasury/received_credits/:id
+    treasury.receivedDebits.list: GET /v1/treasury/received_debits
+    treasury.receivedDebits.retrieve: GET /v1/treasury/received_debits/:id
+    treasury.transactionEntries.list: GET /v1/treasury/transaction_entries
+    treasury.transactionEntries.retrieve: GET /v1/treasury/transaction_entries/:id
+    treasury.transactions.list: GET /v1/treasury/transactions
+    treasury.transactions.retrieve: GET /v1/treasury/transactions/:id
+    v2.billing.meterEventAdjustments.create: POST /v2/billing/meter_event_adjustments
+    v2.billing.meterEventSession.create: POST /v2/billing/meter_event_session
+    v2.billing.meterEventStream.create: POST /v2/billing/meter_event_stream
+    v2.billing.meterEvents.create: POST /v2/billing/meter_events
+    v2.commerce.productCatalog.imports.create: POST /v2/commerce/product_catalog/imports
+    v2.commerce.productCatalog.imports.list: GET /v2/commerce/product_catalog/imports
+    v2.commerce.productCatalog.imports.retrieve: GET /v2/commerce/product_catalog/imports/:id
+    v2.core.accountLinks.create: POST /v2/core/account_links
+    v2.core.accountTokens.create: POST /v2/core/account_tokens
+    v2.core.accountTokens.retrieve: GET /v2/core/account_tokens/:id
+    v2.core.accounts.close: POST /v2/core/accounts/:id/close
+    v2.core.accounts.create: POST /v2/core/accounts
+    v2.core.accounts.list: GET /v2/core/accounts
+    v2.core.accounts.personTokens.create: POST /v2/core/accounts/:id/person_tokens
+    v2.core.accounts.personTokens.retrieve: GET /v2/core/accounts/:id/person_tokens/:id
+    v2.core.accounts.persons.create: POST /v2/core/accounts/:id/persons
+    v2.core.accounts.persons.del: DELETE /v2/core/accounts/:id/persons/:id
+    v2.core.accounts.persons.list: GET /v2/core/accounts/:id/persons
+    v2.core.accounts.persons.retrieve: GET /v2/core/accounts/:id/persons/:id
+    v2.core.accounts.persons.update: POST /v2/core/accounts/:id/persons/:id
+    v2.core.accounts.retrieve: GET /v2/core/accounts/:id
+    v2.core.accounts.update: POST /v2/core/accounts/:id
+    v2.core.claimableSandboxes.create: POST /v2/core/claimable_sandboxes
+    v2.core.claimableSandboxes.renewOnboardingLink: POST /v2/core/claimable_sandboxes/:id/renew_onboarding_link
+    v2.core.claimableSandboxes.retrieve: GET /v2/core/claimable_sandboxes/:id
+    v2.core.eventDestinations.create: POST /v2/core/event_destinations
+    v2.core.eventDestinations.del: DELETE /v2/core/event_destinations/:id
+    v2.core.eventDestinations.disable: POST /v2/core/event_destinations/:id/disable
+    v2.core.eventDestinations.enable: POST /v2/core/event_destinations/:id/enable
+    v2.core.eventDestinations.list: GET /v2/core/event_destinations
+    v2.core.eventDestinations.ping: POST /v2/core/event_destinations/:id/ping
+    v2.core.eventDestinations.retrieve: GET /v2/core/event_destinations/:id
+    v2.core.eventDestinations.update: POST /v2/core/event_destinations/:id
+    v2.core.vault.gbBankAccounts.archive: POST /v2/core/vault/gb_bank_accounts/:id/archive
+    v2.core.vault.gbBankAccounts.create: POST /v2/core/vault/gb_bank_accounts
+    v2.core.vault.gbBankAccounts.list: GET /v2/core/vault/gb_bank_accounts
+    v2.core.vault.gbBankAccounts.retrieve: GET /v2/core/vault/gb_bank_accounts/:id
+    v2.core.vault.gbBankAccounts.unarchive: POST /v2/core/vault/gb_bank_accounts/:id/unarchive
+    v2.core.vault.usBankAccounts.archive: POST /v2/core/vault/us_bank_accounts/:id/archive
+    v2.core.vault.usBankAccounts.confirmMicrodeposits: POST /v2/core/vault/us_bank_accounts/:id/confirm_microdeposits
+    v2.core.vault.usBankAccounts.create: POST /v2/core/vault/us_bank_accounts
+    v2.core.vault.usBankAccounts.list: GET /v2/core/vault/us_bank_accounts
+    v2.core.vault.usBankAccounts.retrieve: GET /v2/core/vault/us_bank_accounts/:id
+    v2.core.vault.usBankAccounts.sendMicrodeposits: POST /v2/core/vault/us_bank_accounts/:id/send_microdeposits
+    v2.core.vault.usBankAccounts.unarchive: POST /v2/core/vault/us_bank_accounts/:id/unarchive
+    v2.core.vault.usBankAccounts.update: POST /v2/core/vault/us_bank_accounts/:id
+    v2.moneyManagement.adjustments.list: GET /v2/money_management/adjustments
+    v2.moneyManagement.adjustments.retrieve: GET /v2/money_management/adjustments/:id
+    v2.moneyManagement.financialAccounts.list: GET /v2/money_management/financial_accounts
+    v2.moneyManagement.financialAccounts.retrieve: GET /v2/money_management/financial_accounts/:id
+    v2.moneyManagement.financialAccounts.update: POST /v2/money_management/financial_accounts/:id
+    v2.moneyManagement.financialAddresses.create: POST /v2/money_management/financial_addresses
+    v2.moneyManagement.financialAddresses.list: GET /v2/money_management/financial_addresses
+    v2.moneyManagement.financialAddresses.retrieve: GET /v2/money_management/financial_addresses/:id
+    v2.moneyManagement.inboundTransfers.create: POST /v2/money_management/inbound_transfers
+    v2.moneyManagement.inboundTransfers.list: GET /v2/money_management/inbound_transfers
+    v2.moneyManagement.inboundTransfers.retrieve: GET /v2/money_management/inbound_transfers/:id
+    v2.moneyManagement.outboundPayments.cancel: POST /v2/money_management/outbound_payments/:id/cancel
+    v2.moneyManagement.outboundPayments.create: POST /v2/money_management/outbound_payments
+    v2.moneyManagement.outboundPayments.list: GET /v2/money_management/outbound_payments
+    v2.moneyManagement.outboundPayments.retrieve: GET /v2/money_management/outbound_payments/:id
+    v2.moneyManagement.outboundSetupIntents.cancel: POST /v2/money_management/outbound_setup_intents/:id/cancel
+    v2.moneyManagement.outboundSetupIntents.create: POST /v2/money_management/outbound_setup_intents
+    v2.moneyManagement.outboundSetupIntents.list: GET /v2/money_management/outbound_setup_intents
+    v2.moneyManagement.outboundSetupIntents.retrieve: GET /v2/money_management/outbound_setup_intents/:id
+    v2.moneyManagement.outboundSetupIntents.update: POST /v2/money_management/outbound_setup_intents/:id
+    v2.moneyManagement.payoutIntents.cancel: POST /v2/money_management/payout_intents/:id/cancel
+    v2.moneyManagement.payoutIntents.confirm: POST /v2/money_management/payout_intents/:id/confirm
+    v2.moneyManagement.payoutIntents.create: POST /v2/money_management/payout_intents
+    v2.moneyManagement.payoutIntents.list: GET /v2/money_management/payout_intents
+    v2.moneyManagement.payoutIntents.refreshFxQuote: POST /v2/money_management/payout_intents/:id/refresh_fx_quote
+    v2.moneyManagement.payoutIntents.refreshRecipientVerification: POST /v2/money_management/payout_intents/:id/refresh_recipient_verification
+    v2.moneyManagement.payoutIntents.retrieve: GET /v2/money_management/payout_intents/:id
+    v2.moneyManagement.payoutIntents.update: POST /v2/money_management/payout_intents/:id
+    v2.moneyManagement.payoutMethods.archive: POST /v2/money_management/payout_methods/:id/archive
+    v2.moneyManagement.payoutMethods.list: GET /v2/money_management/payout_methods
+    v2.moneyManagement.payoutMethods.retrieve: GET /v2/money_management/payout_methods/:id
+    v2.moneyManagement.payoutMethods.unarchive: POST /v2/money_management/payout_methods/:id/unarchive
+    v2.moneyManagement.payoutMethodsBankAccountSpec.retrieve: GET /v2/money_management/payout_methods_bank_account_spec
+    v2.moneyManagement.receivedCredits.list: GET /v2/money_management/received_credits
+    v2.moneyManagement.receivedCredits.retrieve: GET /v2/money_management/received_credits/:id
+    v2.moneyManagement.recipientVerifications.acknowledge: POST /v2/money_management/recipient_verifications/:id/acknowledge
+    v2.moneyManagement.recipientVerifications.create: POST /v2/money_management/recipient_verifications
+    v2.moneyManagement.recipientVerifications.retrieve: GET /v2/money_management/recipient_verifications/:id
+    v2.moneyManagement.testHelpers.financialAddresses.credit: POST /v2/money_management/test_helpers/financial_addresses/:id/credit
+    v2.moneyManagement.transactionEntries.list: GET /v2/money_management/transaction_entries
+    v2.moneyManagement.transactionEntries.retrieve: GET /v2/money_management/transaction_entries/:id
+    v2.moneyManagement.transactions.list: GET /v2/money_management/transactions
+    v2.moneyManagement.transactions.refreshRegulatoryReceipt: POST /v2/money_management/transactions/:id/refresh_regulatory_receipt
+    v2.moneyManagement.transactions.retrieve: GET /v2/money_management/transactions/:id
+    v2.moneyManagement.transactions.update: POST /v2/money_management/transactions/:id
+    v2.testHelpers.moneyManagement.recipientVerifications: POST /v2/test_helpers/money_management/recipient_verifications
+    webhookEndpoints.create: POST /v1/webhook_endpoints
+    webhookEndpoints.del: DELETE /v1/webhook_endpoints/:id
+    webhookEndpoints.list: GET /v1/webhook_endpoints
+    webhookEndpoints.retrieve: GET /v1/webhook_endpoints/:id
+    webhookEndpoints.update: POST /v1/webhook_endpoints/:id
 resources:
-  Checkout Sessions: [/v1/checkout/sessions]
-  PaymentIntents: [/v1/payment_intents]
-  Customers: [/v1/customers]
-  Charges: [/v1/charges]
+  Checkout Sessions:
+    - /v1/checkout/sessions
+  PaymentIntents:
+    - /v1/payment_intents
+  Customers:
+    - /v1/customers
+  Charges:
+    - /v1/charges
+  Account:
+    - /v1/account
+    - /v1/accounts
+    - /v1/accounts/:id
+    - /v1/accounts/:id/capabilities
+    - /v1/accounts/:id/capabilities/:id
+    - /v1/accounts/:id/external_accounts
+    - /v1/accounts/:id/external_accounts/:id
+    - /v1/accounts/:id/login_links
+    - /v1/accounts/:id/persons
+    - /v1/accounts/:id/persons/:id
+    - /v1/accounts/:id/reject
+    - /v1/accounts/:id/unreject
+  AccountLink:
+    - /v1/account_links
+  AccountSession:
+    - /v1/account_sessions
+  ApplePayDomain:
+    - /v1/apple_pay/domains
+    - /v1/apple_pay/domains/:id
+  ApplicationFee:
+    - /v1/application_fees
+    - /v1/application_fees/:id
+    - /v1/application_fees/:id/refunds
+    - /v1/application_fees/:id/refunds/:id
+  Apps.Install:
+    - /v1/apps/installs
+    - /v1/apps/installs/:id
+    - /v1/apps/installs/:id/uninstall
+  Apps.Secret:
+    - /v1/apps/secrets
+    - /v1/apps/secrets/delete
+    - /v1/apps/secrets/find
+  Balance:
+    - /v1/balance
+  BalanceSetting:
+    - /v1/balance_settings
+  BalanceTransaction:
+    - /v1/balance_transactions
+    - /v1/balance_transactions/:id
+  Billing.Alert:
+    - /v1/billing/alerts
+    - /v1/billing/alerts/:id
+    - /v1/billing/alerts/:id/activate
+    - /v1/billing/alerts/:id/archive
+    - /v1/billing/alerts/:id/deactivate
+  Billing.CreditBalanceSummary:
+    - /v1/billing/credit_balance_summary
+  Billing.CreditBalanceTransaction:
+    - /v1/billing/credit_balance_transactions
+    - /v1/billing/credit_balance_transactions/:id
+  Billing.CreditGrant:
+    - /v1/billing/credit_grants
+    - /v1/billing/credit_grants/:id
+    - /v1/billing/credit_grants/:id/expire
+    - /v1/billing/credit_grants/:id/void
+  Billing.FeedbackOption:
+    - /v1/billing/feedback_options
+    - /v1/billing/feedback_options/:id
+    - /v1/billing/feedback_options/:id/deactivate
+  Billing.Meter:
+    - /v1/billing/meters
+    - /v1/billing/meters/:id
+    - /v1/billing/meters/:id/deactivate
+    - /v1/billing/meters/:id/event_summaries
+    - /v1/billing/meters/:id/reactivate
+  Billing.MeterEvent:
+    - /v1/billing/meter_events
+  Billing.MeterEventAdjustment:
+    - /v1/billing/meter_event_adjustments
+  BillingPortal.Configuration:
+    - /v1/billing_portal/configurations
+    - /v1/billing_portal/configurations/:id
+  BillingPortal.Session:
+    - /v1/billing_portal/sessions
+  Charge:
+    - /v1/charges
+    - /v1/charges/:id
+    - /v1/charges/:id/capture
+    - /v1/charges/search
+  Checkout.Session:
+    - /v1/checkout/sessions
+    - /v1/checkout/sessions/:id
+    - /v1/checkout/sessions/:id/expire
+    - /v1/checkout/sessions/:id/line_items
+  Climate.Order:
+    - /v1/climate/orders
+    - /v1/climate/orders/:id
+    - /v1/climate/orders/:id/cancel
+  Climate.Product:
+    - /v1/climate/products
+    - /v1/climate/products/:id
+  Climate.Supplier:
+    - /v1/climate/suppliers
+    - /v1/climate/suppliers/:id
+  ConfirmationToken:
+    - /v1/confirmation_tokens/:id
+  CountrySpec:
+    - /v1/country_specs
+    - /v1/country_specs/:id
+  Coupon:
+    - /v1/coupons
+    - /v1/coupons/:id
+  CreditNote:
+    - /v1/credit_notes
+    - /v1/credit_notes/:id
+    - /v1/credit_notes/:id/lines
+    - /v1/credit_notes/:id/void
+    - /v1/credit_notes/preview
+    - /v1/credit_notes/preview/lines
+  Customer:
+    - /v1/customers
+    - /v1/customers/:id
+    - /v1/customers/:id/balance_transactions
+    - /v1/customers/:id/balance_transactions/:id
+    - /v1/customers/:id/cash_balance
+    - /v1/customers/:id/cash_balance_transactions
+    - /v1/customers/:id/cash_balance_transactions/:id
+    - /v1/customers/:id/discount
+    - /v1/customers/:id/funding_instructions
+    - /v1/customers/:id/payment_methods
+    - /v1/customers/:id/payment_methods/:id
+    - /v1/customers/:id/sources
+    - /v1/customers/:id/sources/:id
+    - /v1/customers/:id/sources/:id/verify
+    - /v1/customers/:id/tax_ids
+    - /v1/customers/:id/tax_ids/:id
+    - /v1/customers/search
+  CustomerSession:
+    - /v1/customer_sessions
+  Dispute:
+    - /v1/disputes
+    - /v1/disputes/:id
+    - /v1/disputes/:id/close
+  Entitlements.ActiveEntitlement:
+    - /v1/entitlements/active_entitlements
+    - /v1/entitlements/active_entitlements/:id
+  Entitlements.Feature:
+    - /v1/entitlements/features
+    - /v1/entitlements/features/:id
+  EphemeralKey:
+    - /v1/ephemeral_keys
+    - /v1/ephemeral_keys/:id
+  Event:
+    - /v1/events
+    - /v1/events/:id
+  ExchangeRate:
+    - /v1/exchange_rates
+    - /v1/exchange_rates/:id
+  File:
+    - /v1/files
+    - /v1/files/:id
+  FileLink:
+    - /v1/file_links
+    - /v1/file_links/:id
+  FinancialConnections.Account:
+    - /v1/financial_connections/accounts
+    - /v1/financial_connections/accounts/:id
+    - /v1/financial_connections/accounts/:id/disconnect
+    - /v1/financial_connections/accounts/:id/owners
+    - /v1/financial_connections/accounts/:id/refresh
+    - /v1/financial_connections/accounts/:id/subscribe
+    - /v1/financial_connections/accounts/:id/unsubscribe
+  FinancialConnections.Session:
+    - /v1/financial_connections/sessions
+    - /v1/financial_connections/sessions/:id
+  FinancialConnections.Transaction:
+    - /v1/financial_connections/transactions
+    - /v1/financial_connections/transactions/:id
+  Forwarding.Request:
+    - /v1/forwarding/requests
+    - /v1/forwarding/requests/:id
+  Identity.VerificationReport:
+    - /v1/identity/verification_reports
+    - /v1/identity/verification_reports/:id
+  Identity.VerificationSession:
+    - /v1/identity/verification_sessions
+    - /v1/identity/verification_sessions/:id
+    - /v1/identity/verification_sessions/:id/cancel
+    - /v1/identity/verification_sessions/:id/redact
+  Invoice:
+    - /v1/invoices
+    - /v1/invoices/:id
+    - /v1/invoices/:id/add_lines
+    - /v1/invoices/:id/attach_payment
+    - /v1/invoices/:id/finalize
+    - /v1/invoices/:id/lines
+    - /v1/invoices/:id/lines/:id
+    - /v1/invoices/:id/mark_uncollectible
+    - /v1/invoices/:id/pay
+    - /v1/invoices/:id/remove_lines
+    - /v1/invoices/:id/send
+    - /v1/invoices/:id/update_lines
+    - /v1/invoices/:id/void
+    - /v1/invoices/create_preview
+    - /v1/invoices/search
+    - /v1/invoices/upcoming
+    - /v1/invoices/upcoming/lines
+  InvoiceItem:
+    - /v1/invoiceitems
+    - /v1/invoiceitems/:id
+  InvoicePayment:
+    - /v1/invoice_payments
+    - /v1/invoice_payments/:id
+  InvoiceRenderingTemplate:
+    - /v1/invoice_rendering_templates
+    - /v1/invoice_rendering_templates/:id
+    - /v1/invoice_rendering_templates/:id/archive
+    - /v1/invoice_rendering_templates/:id/unarchive
+  Issuing.Authorization:
+    - /v1/issuing/authorizations
+    - /v1/issuing/authorizations/:id
+    - /v1/issuing/authorizations/:id/approve
+    - /v1/issuing/authorizations/:id/decline
+  Issuing.Card:
+    - /v1/issuing/cards
+    - /v1/issuing/cards/:id
+  Issuing.Cardholder:
+    - /v1/issuing/cardholders
+    - /v1/issuing/cardholders/:id
+  Issuing.Dispute:
+    - /v1/issuing/disputes
+    - /v1/issuing/disputes/:id
+    - /v1/issuing/disputes/:id/submit
+  Issuing.PersonalizationDesign:
+    - /v1/issuing/personalization_designs
+    - /v1/issuing/personalization_designs/:id
+  Issuing.PhysicalBundle:
+    - /v1/issuing/physical_bundles
+    - /v1/issuing/physical_bundles/:id
+  Issuing.Token:
+    - /v1/issuing/tokens
+    - /v1/issuing/tokens/:id
+  Issuing.Transaction:
+    - /v1/issuing/transactions
+    - /v1/issuing/transactions/:id
+  Mandate:
+    - /v1/mandates/:id
+  PaymentAttemptRecord:
+    - /v1/payment_attempt_records
+    - /v1/payment_attempt_records/:id
+  PaymentIntent:
+    - /v1/payment_intents
+    - /v1/payment_intents/:id
+    - /v1/payment_intents/:id/amount_details_line_items
+    - /v1/payment_intents/:id/apply_customer_balance
+    - /v1/payment_intents/:id/cancel
+    - /v1/payment_intents/:id/capture
+    - /v1/payment_intents/:id/confirm
+    - /v1/payment_intents/:id/increment_authorization
+    - /v1/payment_intents/:id/verify_microdeposits
+    - /v1/payment_intents/search
+  PaymentLink:
+    - /v1/payment_links
+    - /v1/payment_links/:id
+    - /v1/payment_links/:id/line_items
+  PaymentMethod:
+    - /v1/payment_methods
+    - /v1/payment_methods/:id
+    - /v1/payment_methods/:id/attach
+    - /v1/payment_methods/:id/detach
+  PaymentMethodConfiguration:
+    - /v1/payment_method_configurations
+    - /v1/payment_method_configurations/:id
+  PaymentMethodDomain:
+    - /v1/payment_method_domains
+    - /v1/payment_method_domains/:id
+    - /v1/payment_method_domains/:id/validate
+  PaymentRecord:
+    - /v1/payment_records
+    - /v1/payment_records/:id
+    - /v1/payment_records/:id/report_payment_attempt
+    - /v1/payment_records/:id/report_payment_attempt_canceled
+    - /v1/payment_records/:id/report_payment_attempt_failed
+    - /v1/payment_records/:id/report_payment_attempt_guaranteed
+    - /v1/payment_records/:id/report_payment_attempt_informational
+    - /v1/payment_records/:id/report_refund
+    - /v1/payment_records/report_payment
+  Payout:
+    - /v1/payouts
+    - /v1/payouts/:id
+    - /v1/payouts/:id/cancel
+    - /v1/payouts/:id/reverse
+  Plan:
+    - /v1/plans
+    - /v1/plans/:id
+  Price:
+    - /v1/prices
+    - /v1/prices/:id
+    - /v1/prices/search
+  Product:
+    - /v1/products
+    - /v1/products/:id
+    - /v1/products/:id/features
+    - /v1/products/:id/features/:id
+    - /v1/products/search
+  ProductCatalog.TrialOffer:
+    - /v1/product_catalog/trial_offers
+    - /v1/product_catalog/trial_offers/:id
+  PromotionCode:
+    - /v1/promotion_codes
+    - /v1/promotion_codes/:id
+  Quote:
+    - /v1/quotes
+    - /v1/quotes/:id
+    - /v1/quotes/:id/accept
+    - /v1/quotes/:id/cancel
+    - /v1/quotes/:id/computed_upfront_line_items
+    - /v1/quotes/:id/finalize
+    - /v1/quotes/:id/line_items
+    - /v1/quotes/:id/pdf
+  Radar.EarlyFraudWarning:
+    - /v1/radar/early_fraud_warnings
+    - /v1/radar/early_fraud_warnings/:id
+  Radar.PaymentEvaluation:
+    - /v1/radar/payment_evaluations
+  Radar.ValueList:
+    - /v1/radar/value_lists
+    - /v1/radar/value_lists/:id
+  Radar.ValueListItem:
+    - /v1/radar/value_list_items
+    - /v1/radar/value_list_items/:id
+  Refund:
+    - /v1/refunds
+    - /v1/refunds/:id
+    - /v1/refunds/:id/cancel
+  Reporting.ReportRun:
+    - /v1/reporting/report_runs
+    - /v1/reporting/report_runs/:id
+  Reporting.ReportType:
+    - /v1/reporting/report_types
+    - /v1/reporting/report_types/:id
+  Review:
+    - /v1/reviews
+    - /v1/reviews/:id
+    - /v1/reviews/:id/approve
+  SetupAttempt:
+    - /v1/setup_attempts
+  SetupIntent:
+    - /v1/setup_intents
+    - /v1/setup_intents/:id
+    - /v1/setup_intents/:id/cancel
+    - /v1/setup_intents/:id/confirm
+    - /v1/setup_intents/:id/verify_microdeposits
+  ShippingRate:
+    - /v1/shipping_rates
+    - /v1/shipping_rates/:id
+  Sigma.ScheduledQueryRun:
+    - /v1/sigma/scheduled_query_runs
+    - /v1/sigma/scheduled_query_runs/:id
+  Source:
+    - /v1/sources
+    - /v1/sources/:id
+    - /v1/sources/:id/source_transactions
+    - /v1/sources/:id/verify
+  Subscription:
+    - /v1/subscriptions
+    - /v1/subscriptions/:id
+    - /v1/subscriptions/:id/discount
+    - /v1/subscriptions/:id/migrate
+    - /v1/subscriptions/:id/pause
+    - /v1/subscriptions/:id/resume
+    - /v1/subscriptions/search
+  SubscriptionItem:
+    - /v1/subscription_items
+    - /v1/subscription_items/:id
+    - /v1/subscription_items/:id/usage_record_summaries
+    - /v1/subscription_items/:id/usage_records
+  SubscriptionSchedule:
+    - /v1/subscription_schedules
+    - /v1/subscription_schedules/:id
+    - /v1/subscription_schedules/:id/cancel
+    - /v1/subscription_schedules/:id/release
+  Tax.Association:
+    - /v1/tax/associations/find
+  Tax.Calculation:
+    - /v1/tax/calculations
+    - /v1/tax/calculations/:id
+    - /v1/tax/calculations/:id/line_items
+  Tax.Location:
+    - /v1/tax/locations
+    - /v1/tax/locations/:id
+  Tax.Registration:
+    - /v1/tax/registrations
+    - /v1/tax/registrations/:id
+  Tax.Setting:
+    - /v1/tax/settings
+  Tax.Transaction:
+    - /v1/tax/transactions/:id
+    - /v1/tax/transactions/:id/line_items
+    - /v1/tax/transactions/create_from_calculation
+    - /v1/tax/transactions/create_reversal
+  TaxCode:
+    - /v1/tax_codes
+    - /v1/tax_codes/:id
+  TaxId:
+    - /v1/tax_ids
+    - /v1/tax_ids/:id
+  TaxRate:
+    - /v1/tax_rates
+    - /v1/tax_rates/:id
+  Terminal.Configuration:
+    - /v1/terminal/configurations
+    - /v1/terminal/configurations/:id
+  Terminal.ConnectionToken:
+    - /v1/terminal/connection_tokens
+  Terminal.Location:
+    - /v1/terminal/locations
+    - /v1/terminal/locations/:id
+  Terminal.OnboardingLink:
+    - /v1/terminal/onboarding_links
+  Terminal.Reader:
+    - /v1/terminal/readers
+    - /v1/terminal/readers/:id
+    - /v1/terminal/readers/:id/cancel_action
+    - /v1/terminal/readers/:id/collect_inputs
+    - /v1/terminal/readers/:id/collect_payment_method
+    - /v1/terminal/readers/:id/confirm_payment_intent
+    - /v1/terminal/readers/:id/process_payment_intent
+    - /v1/terminal/readers/:id/process_setup_intent
+    - /v1/terminal/readers/:id/refund_payment
+    - /v1/terminal/readers/:id/set_reader_display
+  ThreeDSecure.Authentication:
+    - /v1/three_d_secure/authentications
+    - /v1/three_d_secure/authentications/:id
+    - /v1/three_d_secure/authentications/:id/cancel
+    - /v1/three_d_secure/authentications/:id/submit
+  Token:
+    - /v1/tokens
+    - /v1/tokens/:id
+  Topup:
+    - /v1/topups
+    - /v1/topups/:id
+    - /v1/topups/:id/cancel
+  Transfer:
+    - /v1/transfers
+    - /v1/transfers/:id
+    - /v1/transfers/:id/reversals
+    - /v1/transfers/:id/reversals/:id
+  Treasury.CreditReversal:
+    - /v1/treasury/credit_reversals
+    - /v1/treasury/credit_reversals/:id
+  Treasury.DebitReversal:
+    - /v1/treasury/debit_reversals
+    - /v1/treasury/debit_reversals/:id
+  Treasury.FinancialAccount:
+    - /v1/treasury/financial_accounts
+    - /v1/treasury/financial_accounts/:id
+    - /v1/treasury/financial_accounts/:id/close
+    - /v1/treasury/financial_accounts/:id/features
+  Treasury.InboundTransfer:
+    - /v1/treasury/inbound_transfers
+    - /v1/treasury/inbound_transfers/:id
+    - /v1/treasury/inbound_transfers/:id/cancel
+  Treasury.OutboundPayment:
+    - /v1/treasury/outbound_payments
+    - /v1/treasury/outbound_payments/:id
+    - /v1/treasury/outbound_payments/:id/cancel
+  Treasury.OutboundTransfer:
+    - /v1/treasury/outbound_transfers
+    - /v1/treasury/outbound_transfers/:id
+    - /v1/treasury/outbound_transfers/:id/cancel
+  Treasury.ReceivedCredit:
+    - /v1/treasury/received_credits
+    - /v1/treasury/received_credits/:id
+  Treasury.ReceivedDebit:
+    - /v1/treasury/received_debits
+    - /v1/treasury/received_debits/:id
+  Treasury.Transaction:
+    - /v1/treasury/transactions
+    - /v1/treasury/transactions/:id
+  Treasury.TransactionEntry:
+    - /v1/treasury/transaction_entries
+    - /v1/treasury/transaction_entries/:id
+  V2.Billing.MeterEvent:
+    - /v2/billing/meter_events
+  V2.Billing.MeterEventAdjustment:
+    - /v2/billing/meter_event_adjustments
+  V2.Billing.MeterEventSession:
+    - /v2/billing/meter_event_session
+  V2.Billing.MeterEventStream:
+    - /v2/billing/meter_event_stream
+  V2.Commerce.ProductCatalog.Import:
+    - /v2/commerce/product_catalog/imports
+    - /v2/commerce/product_catalog/imports/:id
+  V2.Core.Account:
+    - /v2/core/accounts
+    - /v2/core/accounts/:id
+    - /v2/core/accounts/:id/close
+  V2.Core.AccountLink:
+    - /v2/core/account_links
+  V2.Core.AccountToken:
+    - /v2/core/account_tokens
+    - /v2/core/account_tokens/:id
+  V2.Core.Accounts.Person:
+    - /v2/core/accounts/:id/persons
+    - /v2/core/accounts/:id/persons/:id
+  V2.Core.Accounts.PersonToken:
+    - /v2/core/accounts/:id/person_tokens
+    - /v2/core/accounts/:id/person_tokens/:id
+  V2.Core.ClaimableSandbox:
+    - /v2/core/claimable_sandboxes
+    - /v2/core/claimable_sandboxes/:id
+    - /v2/core/claimable_sandboxes/:id/renew_onboarding_link
+  V2.Core.EventDestination:
+    - /v2/core/event_destinations
+    - /v2/core/event_destinations/:id
+    - /v2/core/event_destinations/:id/disable
+    - /v2/core/event_destinations/:id/enable
+    - /v2/core/event_destinations/:id/ping
+  V2.Core.Vault.GbBankAccount:
+    - /v2/core/vault/gb_bank_accounts
+    - /v2/core/vault/gb_bank_accounts/:id
+    - /v2/core/vault/gb_bank_accounts/:id/archive
+    - /v2/core/vault/gb_bank_accounts/:id/unarchive
+  V2.Core.Vault.UsBankAccount:
+    - /v2/core/vault/us_bank_accounts
+    - /v2/core/vault/us_bank_accounts/:id
+    - /v2/core/vault/us_bank_accounts/:id/archive
+    - /v2/core/vault/us_bank_accounts/:id/confirm_microdeposits
+    - /v2/core/vault/us_bank_accounts/:id/send_microdeposits
+    - /v2/core/vault/us_bank_accounts/:id/unarchive
+  V2.MoneyManagement.Adjustment:
+    - /v2/money_management/adjustments
+    - /v2/money_management/adjustments/:id
+  V2.MoneyManagement.FinancialAccount:
+    - /v2/money_management/financial_accounts
+    - /v2/money_management/financial_accounts/:id
+  V2.MoneyManagement.FinancialAddress:
+    - /v2/money_management/financial_addresses
+    - /v2/money_management/financial_addresses/:id
+  V2.MoneyManagement.InboundTransfer:
+    - /v2/money_management/inbound_transfers
+    - /v2/money_management/inbound_transfers/:id
+  V2.MoneyManagement.OutboundPayment:
+    - /v2/money_management/outbound_payments
+    - /v2/money_management/outbound_payments/:id
+    - /v2/money_management/outbound_payments/:id/cancel
+  V2.MoneyManagement.OutboundSetupIntent:
+    - /v2/money_management/outbound_setup_intents
+    - /v2/money_management/outbound_setup_intents/:id
+    - /v2/money_management/outbound_setup_intents/:id/cancel
+  V2.MoneyManagement.PayoutIntent:
+    - /v2/money_management/payout_intents
+    - /v2/money_management/payout_intents/:id
+    - /v2/money_management/payout_intents/:id/cancel
+    - /v2/money_management/payout_intents/:id/confirm
+    - /v2/money_management/payout_intents/:id/refresh_fx_quote
+    - /v2/money_management/payout_intents/:id/refresh_recipient_verification
+  V2.MoneyManagement.PayoutMethod:
+    - /v2/money_management/payout_methods
+    - /v2/money_management/payout_methods/:id
+    - /v2/money_management/payout_methods/:id/archive
+    - /v2/money_management/payout_methods/:id/unarchive
+  V2.MoneyManagement.PayoutMethodsBankAccountSpec:
+    - /v2/money_management/payout_methods_bank_account_spec
+  V2.MoneyManagement.ReceivedCredit:
+    - /v2/money_management/received_credits
+    - /v2/money_management/received_credits/:id
+  V2.MoneyManagement.RecipientVerification:
+    - /v2/money_management/recipient_verifications
+    - /v2/money_management/recipient_verifications/:id
+    - /v2/money_management/recipient_verifications/:id/acknowledge
+  V2.MoneyManagement.TestHelpers.FinancialAddress:
+    - /v2/money_management/test_helpers/financial_addresses/:id/credit
+  V2.MoneyManagement.Transaction:
+    - /v2/money_management/transactions
+    - /v2/money_management/transactions/:id
+    - /v2/money_management/transactions/:id/refresh_regulatory_receipt
+  V2.MoneyManagement.TransactionEntry:
+    - /v2/money_management/transaction_entries
+    - /v2/money_management/transaction_entries/:id
+  V2.TestHelpers.MoneyManagement:
+    - /v2/test_helpers/money_management/recipient_verifications
+  WebhookEndpoint:
+    - /v1/webhook_endpoints
+    - /v1/webhook_endpoints/:id
 versionPin:
   property: apiVersion
   header: Stripe-Version

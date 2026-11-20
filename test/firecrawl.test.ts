@@ -52,3 +52,34 @@ describe("mapChangeTracking", () => {
     expect(mapChangeTracking(null)).toBeUndefined();
   });
 });
+
+describe("waiting out the rate limit", () => {
+  it("retries after the time the service names, then gives the result", async () => {
+    const { withRetry } = await import("../src/firecrawl.js");
+    const waits: number[] = [];
+    let n = 0;
+    const fc = withRetry(
+      {
+        async scrape() {
+          if (n++ < 2) throw new Error("Rate limit exceeded. Consumed (req/min): 11, Remaining (req/min): 0. please retry after 13s, resets at ...");
+          return { markdown: "ok" };
+        },
+      },
+      async (ms) => void waits.push(ms),
+    );
+    expect(await fc.scrape("u", {})).toEqual({ markdown: "ok" });
+    expect(waits).toEqual([14000, 14000]);
+  });
+
+  it("gives up after a few tries and passes other errors through at once", async () => {
+    const { withRetry } = await import("../src/firecrawl.js");
+    let calls = 0;
+    const limited = withRetry({ scrape: async () => { calls++; throw new Error("Rate limit exceeded"); } }, async () => {});
+    await expect(limited.scrape("u", {})).rejects.toThrow("Rate limit");
+    expect(calls).toBe(6);
+    calls = 0;
+    const broken = withRetry({ scrape: async () => { calls++; throw new Error("boom"); } }, async () => {});
+    await expect(broken.scrape("u", {})).rejects.toThrow("boom");
+    expect(calls).toBe(1);
+  });
+});

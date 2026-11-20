@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { loadCatalog } from "./catalog.js";
 import { isFailingKind } from "./match.js";
-import { fieldKey, sameEndpoint } from "./paths.js";
+import { fieldKey, parseEndpoint, sameEndpoint } from "./paths.js";
 import { readStore } from "./store.js";
 import type { ChangeEntry, Vendor } from "./types.js";
 
@@ -20,6 +20,11 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}/;
 
 function esc(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&");
+}
+
+/** The text in any letter case, without regex flags (lock rules are plain sources). */
+function anyCase(s: string): string {
+  return [...s].map((c) => (/[a-z]/i.test(c) ? `[${c.toLowerCase()}${c.toUpperCase()}]` : esc(c))).join("");
 }
 
 function hostRe(vendor: Vendor): string {
@@ -63,16 +68,22 @@ export function lockRules(entry: ChangeEntry, vendor: Vendor): LockRule[] {
 
   if (entry.scope_prefix) {
     const p = entry.scope_prefix.replace(/\/+$/, "");
-    if (p && (entry.kind === "sunset" || entry.kind === "deprecated")) {
+    if (p && (entry.kind === "sunset" || entry.kind === "deprecated" || entry.kind === "removed")) {
       const re = `${host}${pathRe(p)}${SEG_END}`;
       rules.push({ label: `uses ${entry.scope_prefix}`, all: [re], lineOf: re });
     }
   }
 
+  // Webhook events: a handler naming the event, in a file that names the vendor.
+  for (const ev of entry.events ?? []) {
+    const name = ev.endsWith(".*") ? `${esc(ev.slice(0, -1))}[\\w.]+` : esc(ev);
+    const re = `['"\`]${name}['"\`]`;
+    rules.push({ label: `handles ${ev}`, all: [anyCase(vendor.id), re], lineOf: re });
+  }
+
   for (const [chain, ep] of Object.entries(vendor.sdk?.methods ?? {})) {
-    const m = /^([A-Za-z]+)\s+(\S+)$/.exec(ep.trim());
-    if (!m) continue;
-    const target = { method: m[1].toUpperCase(), path: m[2] };
+    const target = parseEndpoint(ep);
+    if (!target) continue;
     if (entry.endpoints.some((e) => sameEndpoint(e, target))) {
       const re = sdkChain(chain);
       rules.push({ label: `${chain}()`, all: [re, ...fieldRe], lineOf: re });

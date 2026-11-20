@@ -1,0 +1,48 @@
+id: firecrawl
+name: Firecrawl
+docs:
+  # Version shutdowns are announced in the migration guide, not in the changelog.
+  - url: https://docs.firecrawl.dev/migrate-to-v2.md
+    mode: page
+  - url: https://www.firecrawl.dev/changelog
+    mode: links
+    entryLink: '^https://(?:www\.)?firecrawl\.dev/changelog/[^/?#]+$'
+hosts:
+  - api.firecrawl.dev
+sdk:
+  package: firecrawl
+  aliases:
+    - "@mendable/firecrawl-js"
+  methods:
+    scrape: POST /v2/scrape
+    crawl: POST /v2/crawl
+    startCrawl: POST /v2/crawl
+    getCrawlStatus: GET /v2/crawl/:id
+    cancelCrawl: DELETE /v2/crawl/:id
+    map: POST /v2/map
+    search: POST /v2/search
+    extract: POST /v2/extract
+    startExtract: POST /v2/extract
+    getExtractStatus: GET /v2/extract/:id
+    batchScrape: POST /v2/batch/scrape
+    startBatchScrape: POST /v2/batch/scrape
+    scrapeUrl: POST /v1/scrape
+    crawlUrl: POST /v1/crawl
+    asyncCrawlUrl: POST /v1/crawl
+    checkCrawlStatus: GET /v1/crawl/:id
+    mapUrl: POST /v1/map
+    batchScrapeUrls: POST /v1/batch/scrape
+    asyncBatchScrapeUrls: POST /v1/batch/scrape
+    asyncExtract: POST /v1/extract
+    v1.scrapeUrl: POST /v1/scrape
+    v1.crawlUrl: POST /v1/crawl
+    v1.mapUrl: POST /v1/map
+    v1.search: POST /v1/search
+    v1.extract: POST /v1/extract
+resources:
+  Scrape: [/v2/scrape, /v1/scrape]
+  Crawl: [/v2/crawl, /v1/crawl]
+  Map: [/v2/map, /v1/map]
+  Search: [/v2/search, /v1/search]
+  Extract: [/v2/extract, /v1/extract]
+  Batch Scrape: [/v2/batch/scrape, /v1/batch/scrape]

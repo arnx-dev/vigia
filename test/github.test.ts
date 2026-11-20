@@ -155,7 +155,7 @@ describe("workflow templates", () => {
   });
   it("action.yml allows report with a fixed output path", () => {
     const a = t("../action.yml");
-    expect(a).toContain("watch|pr|issues|report) ;;");
+    expect(a).toContain("watch|pr|issues|email|report) ;;");
     expect(a).toContain("--out site/index.html");
   });
   it("watch template passes the key and commits only .vigia/changes", () => {

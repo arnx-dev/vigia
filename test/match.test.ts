@@ -16,6 +16,8 @@ function entry(p: Partial<ChangeEntry> & { id: string }): ChangeEntry {
     endpoints: [],
     replacements: [],
     fields: [],
+    events: [],
+    exceptions: [],
     resources: [],
     api_version: null,
     scope_prefix: null,
@@ -117,11 +119,11 @@ describe("match", () => {
     expect(fyi.map((e) => e.id)).toEqual(["s-nb", "s-old", "s-behind"]);
   });
 
-  it("(a) added entry matching an endpoint is not failing", () => {
+  it("(a) added entry matching an endpoint is FYI, not a finding", () => {
     const added = entry({ id: "aba-added", kind: "added", endpoints: [{ method: "POST", path: "/v1/billing/create" }] });
-    const { findings } = match([added], [sites[0]], NOW);
-    expect(findings).toHaveLength(1);
-    expect(findings[0].failing).toBe(false);
+    const { findings, fyi } = match([added], [sites[0]], NOW);
+    expect(findings).toEqual([]);
+    expect(fyi).toEqual([added]);
   });
 
   it("entry without a site goes to fyi only", () => {
@@ -137,10 +139,10 @@ describe("match", () => {
   });
 
   it("one site can match several entries; duplicates dedupe", () => {
-    const a = entry({ id: "a", kind: "added", endpoints: [{ method: "POST", path: "/v1/billing/create" }] });
+    const a = entry({ id: "a", kind: "deprecated", endpoints: [{ method: "POST", path: "/v1/billing/create" }] });
     const b = entry({ id: "b", kind: "removed", endpoints: [{ method: "*", path: "/v1/billing/create" }, { method: "POST", path: "/v1/billing/create" }] });
     const { findings } = match([a, b], [sites[0], { ...sites[0] }], NOW);
-    expect(findings.map((f) => f.id)).toEqual(["b@src/pay.ts:6", "a@src/pay.ts:6"]);
+    expect(findings.map((f) => f.id)).toEqual(["a@src/pay.ts:6", "b@src/pay.ts:6"]);
   });
 
   it("sorts fyi by date desc then id", () => {
@@ -178,11 +180,13 @@ describe("match", () => {
 
   it("sorts findings by failing, then file, then line", () => {
     const fail = entry({ id: "f", kind: "removed", endpoints: [{ method: "POST", path: "/p" }] });
-    const ok = entry({ id: "n", kind: "added", endpoints: [{ method: "POST", path: "/p" }] });
+    // calls whose method cannot be read against a GET-only entry: a non-failing check
+    const ok = entry({ id: "n", kind: "removed", endpoints: [{ method: "GET", path: "/p" }] });
+    fail.endpoints = [{ method: "*", path: "/p" }];
     const ss = [
-      site({ path: "/p", file: "b.ts", line: 1 }),
-      site({ path: "/p", file: "a.ts", line: 9 }),
-      site({ path: "/p", file: "a.ts", line: 2 }),
+      site({ path: "/p", file: "b.ts", line: 1, method: "*" }),
+      site({ path: "/p", file: "a.ts", line: 9, method: "*" }),
+      site({ path: "/p", file: "a.ts", line: 2, method: "*" }),
     ];
     expect(match([ok, fail], ss, NOW).findings.map((f) => f.id)).toEqual([
       "f@a.ts:2", "f@a.ts:9", "f@b.ts:1", "n@a.ts:2", "n@a.ts:9", "n@b.ts:1",
@@ -226,11 +230,8 @@ describe("match fields", () => {
     expect(r.findings).toHaveLength(0);
     expect(r.fyi.map((e) => e.id)).toEqual(["stripe-pmt"]);
   });
-  it("warns when the keys are unknown", () => {
-    const { findings } = match([f], [call(null)], NOW);
-    expect(findings).toHaveLength(1);
-    expect(findings[0].failing).toBe(false);
-    expect(findings[0].reason).toBe("check: may pass payment_method_types");
+  it("says nothing when the arguments cannot be read", () => {
+    expect(match([f], [call(null)], NOW).findings).toEqual([]);
   });
   it("matches dotted and bracketed fields by their last segment", () => {
     const dotted = { ...f, fields: ["payment_method_options.card.request_three_d_secure"] };
@@ -274,5 +275,82 @@ describe("match unknown methods", () => {
     const s = site({ method: "*", path: "/v2/customer/{}", argKeys: ["email"] });
     expect(match([f], [s], NOW).findings[0]).toMatchObject({ failing: false, reason: "check: method unknown" });
     expect(match([f], [{ ...s, argKeys: ["name"] }], NOW).findings).toEqual([]);
+  });
+});
+
+describe("what is worth reporting", () => {
+  const call = site({ path: "/v2/products/create", method: "POST", argKeys: null });
+
+  it("stays silent on additions and non-breaking changes, and lists them as FYI", () => {
+    const fix = entry({ id: "fix", kind: "changed", breaking: false, endpoints: [{ method: "POST", path: "/v2/products/create" }], fields: ["imageUrl"] });
+    const added = entry({ id: "added", kind: "added", endpoints: [{ method: "POST", path: "/v2/products/create" }] });
+    const other = entry({ id: "other", kind: "other", endpoints: [{ method: "POST", path: "/v2/products/create" }] });
+    const r = match([fix, added, other], [call], NOW);
+    expect(r.findings).toEqual([]);
+    expect(r.fyi.map((e) => e.id).sort()).toEqual(["added", "fix", "other"]);
+  });
+
+  it("reports a breaking field change only on calls seen to pass the field", () => {
+    const brk = entry({ id: "brk", kind: "changed", breaking: true, endpoints: [{ method: "POST", path: "/v2/products/create" }], fields: ["imageUrl"] });
+    expect(match([brk], [call], NOW).findings).toEqual([]);
+    const [f] = match([brk], [{ ...call, argKeys: ["imageUrl"], keyLines: { imageUrl: 1 } }], NOW).findings;
+    expect(f).toMatchObject({ failing: true, reason: "calls POST /v2/products/create" });
+  });
+});
+
+describe("webhook events", () => {
+  const handler = (event: string, line: number) => site({ via: "event", method: "*", event, line, endLine: line, file: "hooks/pay.ts" });
+
+  it("fails a handler of a removed event, by name or by wildcard", () => {
+    const gone = entry({ id: "gone", kind: "removed", events: ["charge.succeeded", "charge.dispute.*"] });
+    const r = match([gone], [handler("charge.succeeded", 3), handler("charge.dispute.created", 5), handler("invoice.paid", 7)], NOW);
+    expect(r.findings.map((f) => `${f.site.line} ${f.failing} ${f.reason}`)).toEqual([
+      "3 true handles charge.succeeded",
+      "5 true handles charge.dispute.created",
+    ]);
+  });
+
+  it("only asks for a check when the event changed but stays", () => {
+    const changed = entry({ id: "chg", kind: "changed", breaking: true, events: ["charge.succeeded"] });
+    const [f] = match([changed], [handler("charge.succeeded", 3)], NOW).findings;
+    expect(f).toMatchObject({ failing: false, reason: "check: handles charge.succeeded" });
+  });
+
+  it("ignores events of another vendor and events that were only added", () => {
+    const added = entry({ id: "new", kind: "added", events: ["charge.succeeded"] });
+    const foreign = entry({ id: "foreign", vendor: "stripe", kind: "removed", events: ["charge.succeeded"] });
+    expect(match([added, foreign], [handler("charge.succeeded", 3)], NOW).findings).toEqual([]);
+  });
+});
+
+describe("reads of a removed field", () => {
+  const gone = entry({ id: "gone", kind: "removed", breaking: true, fields: ["collected.shipping_details"], endpoints: [{ method: "*", path: "/v1/sessions/{}" }] });
+  const read = (file: string) => site({ via: "read", method: "*", field: "shipping_details", file, line: 9, endLine: 9 });
+  const call = (file: string, path: string) => site({ via: "sdk", method: "GET", path, file, line: 4, endLine: 4, argKeys: [] });
+
+  it("fails when the file also calls the object the change is about", () => {
+    const r = match([gone], [call("a.ts", "/v1/sessions/{}"), read("a.ts")], NOW);
+    expect(r.findings.map((f) => `${f.site.file}:${f.site.line} ${f.failing} ${f.reason}`)).toEqual(["a.ts:9 true reads shipping_details"]);
+  });
+
+  it("says nothing when the file calls something else, or the field only changed", () => {
+    expect(match([gone], [call("b.ts", "/v1/refunds"), read("b.ts")], NOW).findings).toEqual([]);
+    const changed = { ...gone, id: "chg", kind: "changed" as const };
+    expect(match([changed], [call("a.ts", "/v1/sessions/{}"), read("a.ts")], NOW).findings.filter((f) => f.site.via === "read")).toEqual([]);
+  });
+
+  it("says nothing for an added field", () => {
+    const added = entry({ id: "new", kind: "added", fields: ["shipping_details"], endpoints: [{ method: "*", path: "/v1/sessions/{}" }] });
+    expect(match([added], [call("a.ts", "/v1/sessions/{}"), read("a.ts")], NOW).findings).toEqual([]);
+  });
+});
+
+describe("a version shutdown with exceptions", () => {
+  const shut = entry({ id: "v1", vendor: "firecrawl", kind: "sunset", breaking: true, scope_prefix: "/v1/", sunset_date: "2026-12-10", exceptions: ["/v1/extract"] });
+  const call = (path: string, line: number) => site({ vendor: "firecrawl", via: "sdk", method: "POST", path, line, endLine: line, argKeys: [] });
+
+  it("fails every call under the version except the excepted paths, with the days left", () => {
+    const r = match([shut], [call("/v1/scrape", 1), call("/v1/extract", 2), call("/v1/extract/{}", 3), call("/v2/scrape", 4)], NOW);
+    expect(r.findings.map((f) => `${f.site.line} ${f.failing} ${f.reason} ${f.daysLeft}`)).toEqual(["1 true uses /v1/ (sunset 2026-12-10) 31"]);
   });
 });

@@ -2,7 +2,7 @@ name: vigia
 description: Watch vendor API docs and flag code that calls deprecated endpoints
 inputs:
   command:
-    description: watch, pr, issues or report
+    description: watch, pr, issues, email or report
     required: true
   range:
     description: Git range for pr (A..B)
@@ -14,6 +14,18 @@ inputs:
     default: ""
   firecrawl-key:
     description: Firecrawl API key (watch only)
+    required: false
+    default: ""
+  resend-key:
+    description: Resend API key (email only)
+    required: false
+    default: ""
+  email-to:
+    description: Address that receives the findings (email only)
+    required: false
+    default: ""
+  email-from:
+    description: Sender on a domain verified in Resend (email only)
     required: false
     default: ""
 runs:
@@ -31,16 +43,20 @@ runs:
       env:
         VIGIA_GH_TOKEN: ${{ github.token }}
         FIRECRAWL_API_KEY: ${{ inputs.firecrawl-key }}
+        RESEND_API_KEY: ${{ inputs.resend-key }}
+        VIGIA_EMAIL_FROM: ${{ inputs.email-from }}
+        INPUT_EMAIL_TO: ${{ inputs.email-to }}
         INPUT_COMMAND: ${{ inputs.command }}
         INPUT_RANGE: ${{ inputs.range }}
         INPUT_PR: ${{ inputs.pr }}
       run: |
         case "$INPUT_COMMAND" in
-          watch|pr|issues|report) ;;
-          *) echo "error: command must be watch, pr, issues or report"; exit 2 ;;
+          watch|pr|issues|email|report) ;;
+          *) echo "error: command must be watch, pr, issues, email or report"; exit 2 ;;
         esac
         args=("$INPUT_COMMAND")
         [ -n "$INPUT_RANGE" ] && args+=(--range "$INPUT_RANGE")
         [ -n "$INPUT_PR" ] && args+=(--pr "$INPUT_PR")
         [ "$INPUT_COMMAND" = report ] && args+=(--out site/index.html)
+        [ "$INPUT_COMMAND" = email ] && args+=(--to "$INPUT_EMAIL_TO")
         node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}"

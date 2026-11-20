@@ -5,11 +5,14 @@ import { pathToFileURL } from "node:url";
 import { arnxCheck, type ArnxCheck } from "./arnx.js";
 import { prComment, syncIssues } from "./github.js";
 import { defaultRun, type Runner } from "./run.js";
+import { buildEmail, DEFAULT_FROM, sendEmail, type Email } from "./email.js";
+import { cachedEntries } from "./extract.js";
 import { realFirecrawl, type FirecrawlLike } from "./firecrawl.js";
 import { writeLock } from "./lock.js";
 import { runScan, loadVendors, ScanError } from "./scan.js";
 import { lockCommand, renderJson, renderText } from "./render.js";
 import { reportCommand } from "./report.js";
+import { readStore, writeStore } from "./store.js";
 import type { Finding, Vendor } from "./types.js";
 import { watch } from "./watch.js";
 
@@ -19,12 +22,14 @@ export interface Deps {
   out?: (s: string) => void;
   cwd?: string;
   run?: Runner;
+  send?: (mail: Email) => Promise<string>;
 }
 
-const USAGE = "usage: vigia <watch|scan|pr|lock|issues|report> [options]";
+const USAGE = "usage: vigia <watch|scan|pr|lock|issues|email|report|revalidate> [options]";
 const SCAN_USAGE = "usage: vigia scan [--range A..B] [--json] [--strict]";
-const WATCH_USAGE = "usage: vigia watch [--max-extracts N]";
-const NO_CONFIG = "no .vigia/config.yaml: nothing to check";
+const EMAIL_USAGE = "usage: vigia email --to ADDRESS [--from SENDER] [--repo NAME]";
+const WATCH_USAGE = "usage: vigia watch [--max-extracts N] [--since YYYY-MM-DD]";
+const NO_VENDOR = "no known vendor is called in the code: nothing to check";
 
 export async function main(argv: string[], env: NodeJS.ProcessEnv, deps: Deps = {}): Promise<number> {
   const out = deps.out ?? ((s: string) => void process.stdout.write(s + "\n"));
@@ -97,16 +102,83 @@ async function run(argv: string[], env: NodeJS.ProcessEnv, deps: Deps, out: (s: 
 
   if (cmd === "pr") return pr(rest, env, deps, out, cwd, now);
 
+  if (cmd === "email") {
+    // Mails the failing findings of the whole repository through Resend.
+    let to: string | undefined;
+    let from = env.VIGIA_EMAIL_FROM || DEFAULT_FROM;
+    let repo = env.GITHUB_REPOSITORY || "this repository";
+    for (let i = 0; i < rest.length; i++) {
+      const a = rest[i];
+      const v = rest[i + 1];
+      if (a === "--to" && v) to = rest[++i];
+      else if (a === "--from" && v) from = rest[++i];
+      else if (a === "--repo" && v) repo = rest[++i];
+      else {
+        to = undefined;
+        break;
+      }
+    }
+    if (!to || !/^[^\s@]+@[^\s@]+$/.test(to)) {
+      out(EMAIL_USAGE);
+      return 2;
+    }
+    if (!deps.send && !env.RESEND_API_KEY) {
+      out("RESEND_API_KEY is not set");
+      return 2;
+    }
+    const mail = buildEmail(runScan(cwd, now).findings, repo, from, to);
+    if (!mail) {
+      out("no affected call sites: nothing to send");
+      return 0;
+    }
+    const id = await (deps.send ?? ((m) => sendEmail(env.RESEND_API_KEY!, m)))(mail);
+    out(`sent to ${to}: ${mail.subject}${id ? ` (${id})` : ""}`);
+    return 0;
+  }
+
+  if (cmd === "revalidate") {
+    // Re-checks pages kept from earlier extractions against the current rules. No network, no key.
+    const { vendors: vs } = loadVendors(cwd);
+    for (const v of vs) {
+      const store = readStore(cwd, v.id);
+      const at = new Map(store.entries.map((e, i) => [e.id, i]));
+      let added = 0;
+      let checked = 0;
+      for (const page of cachedEntries(cwd, v)) {
+        for (const e of page.entries) {
+          checked++;
+          const i = at.get(e.id);
+          if (i !== undefined) store.entries[i] = e;
+          else {
+            at.set(e.id, store.entries.push(e) - 1);
+            added++;
+          }
+        }
+      }
+      writeStore(cwd, store);
+      out(`${v.id}: ${checked} entries re-checked from kept pages, ${added} new`);
+    }
+    return 0;
+  }
+
   if (cmd !== "watch" && cmd !== "scan") {
     out(USAGE);
     return 2;
   }
 
   let maxExtracts: number | undefined;
+  let since: string | undefined;
   if (cmd === "watch") {
     for (let i = 0; i < rest.length; i++) {
       const a = rest[i];
       if (a === "--strict") continue;
+      if (a === "--since" || a.startsWith("--since=")) {
+        const v = a === "--since" ? rest[++i] : a.slice("--since=".length);
+        if (v !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
+          since = v;
+          continue;
+        }
+      }
       if (a === "--max-extracts" || a.startsWith("--max-extracts=")) {
         const v = a === "--max-extracts" ? rest[++i] : a.slice("--max-extracts=".length);
         if (v !== undefined && /^\d+$/.test(v)) {
@@ -144,9 +216,11 @@ async function run(argv: string[], env: NodeJS.ProcessEnv, deps: Deps, out: (s: 
     }
   }
 
-  let vendors: Vendor[] | null;
+  let vendors: Vendor[];
+  let detected: boolean;
+  let unlisted: string[];
   try {
-    vendors = loadVendors(cwd);
+    ({ vendors, detected, unlisted } = loadVendors(cwd));
   } catch (e) {
     if (e instanceof ScanError) {
       out(e.message);
@@ -154,15 +228,18 @@ async function run(argv: string[], env: NodeJS.ProcessEnv, deps: Deps, out: (s: 
     }
     throw e;
   }
-  if (!vendors) {
-    out(NO_CONFIG);
+  if (vendors.length === 0) {
+    out(NO_VENDOR);
     return strict ? 2 : 0;
   }
+  const quiet = cmd === "scan" && json;
+  if (detected && !quiet) out(`vendors found in the code: ${vendors.map((v) => v.id).join(", ")}`);
+  const notWatched = unlisted.length > 0 ? `not watched: ${unlisted.join(", ")} (called in the code, not in .vigia/config.yaml)` : null;
 
   if (cmd === "watch") {
     const fc = deps.fc ?? realFirecrawl(env.FIRECRAWL_API_KEY!);
     let credits = 0;
-    for (const r of await watch(fc, vendors, cwd, now, { maxExtracts })) {
+    for (const r of await watch(fc, vendors, cwd, now, { maxExtracts, since })) {
       credits += r.credits;
       out(`${r.vendor}: ${r.newEntries.length} new entries`);
       for (const p of r.pages) {
@@ -171,6 +248,7 @@ async function run(argv: string[], env: NodeJS.ProcessEnv, deps: Deps, out: (s: 
       }
     }
     out(`credits used: ${credits}`);
+    if (notWatched) out(notWatched);
     return 0;
   }
 
@@ -191,6 +269,7 @@ async function run(argv: string[], env: NodeJS.ProcessEnv, deps: Deps, out: (s: 
     out(JSON.stringify(renderJson(findings, fyi, {}, existing), null, 2));
   } else {
     out(renderText(findings, fyi, existing, range !== undefined));
+    if (notWatched) out(notWatched);
   }
   return findings.some((f) => f.failing) ? 1 : 0;
 }

@@ -1,0 +1,7 @@
+id: devin
+name: Devin API (Cognition)
+docs:
+  - url: https://docs.devin.ai/api-reference/release-notes
+    mode: page
+hosts:
+  - api.devin.ai

@@ -1,0 +1,40 @@
+id: resend
+name: Resend
+docs:
+  - url: https://resend.com/changelog
+    mode: links
+    entryLink: '^https://(?:www\.)?resend\.com/changelog/[^/?#]+$'
+hosts:
+  - api.resend.com
+sdk:
+  package: resend
+  methods:
+    emails.send: POST /emails
+    emails.create: POST /emails
+    emails.get: GET /emails/:id
+    emails.list: GET /emails
+    emails.update: PATCH /emails/:id
+    emails.cancel: POST /emails/:id/cancel
+    batch.send: POST /emails/batch
+    batch.create: POST /emails/batch
+    domains.create: POST /domains
+    domains.list: GET /domains
+    domains.get: GET /domains/:id
+    domains.update: PATCH /domains/:id
+    domains.remove: DELETE /domains/:id
+    domains.verify: POST /domains/:id/verify
+    contacts.create: POST /contacts
+    contacts.list: GET /contacts
+    apiKeys.create: POST /api-keys
+    apiKeys.list: GET /api-keys
+    apiKeys.remove: DELETE /api-keys/:id
+    broadcasts.create: POST /broadcasts
+    broadcasts.list: GET /broadcasts
+    broadcasts.get: GET /broadcasts/:id
+    broadcasts.send: POST /broadcasts/:id/send
+resources:
+  Emails: [/emails, /emails/batch]
+  Domains: [/domains]
+  Contacts: [/contacts]
+  Broadcasts: [/broadcasts]
+  API Keys: [/api-keys]

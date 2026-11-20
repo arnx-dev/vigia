@@ -2,7 +2,8 @@ import { loadCatalog } from "./catalog.js";
 import { loadConfig } from "./config.js";
 import { addedLines } from "./diff.js";
 import { inventory } from "./inventory.js";
-import { match } from "./match.js";
+import { match, needsAction } from "./match.js";
+import { fieldKey } from "./paths.js";
 import { readStore } from "./store.js";
 import type { ChangeEntry, Finding, Vendor } from "./types.js";
 
@@ -15,16 +16,37 @@ export class ScanError extends Error {
   }
 }
 
-/** Vendors named in the config, or null when there is no config. */
-export function loadVendors(cwd: string): Vendor[] | null {
+export interface VendorSet {
+  vendors: Vendor[];
+  /** True when there is no config and the list came from the code. */
+  detected: boolean;
+  /** Catalogued vendors the code calls that the config leaves out (ids). */
+  unlisted: string[];
+}
+
+/** Catalogued vendors with at least one call, SDK use or version pin in the code. */
+export function detectVendors(cwd: string, catalog: Vendor[]): Vendor[] {
+  const used = new Set(
+    inventory(cwd, catalog)
+      .filter((s) => s.via !== "event" && s.via !== "read") // an event name alone does not show the vendor is used
+      .map((s) => s.vendor),
+  );
+  return catalog.filter((v) => used.has(v.id));
+}
+
+/** Vendors named in the config; with no config, the vendors the code calls. */
+export function loadVendors(cwd: string): VendorSet {
   const config = loadConfig(cwd);
-  if (!config) return null;
   const catalog = loadCatalog(cwd);
-  return config.vendors.map((id) => {
+  const inCode = detectVendors(cwd, catalog);
+  if (!config) return { vendors: inCode, detected: true, unlisted: [] };
+  const vendors = config.vendors.map((id) => {
     const v = catalog.find((c) => c.id === id);
     if (!v) throw new ScanError(`unknown vendor: ${id}`, "vendor");
     return v;
   });
+  const unlisted = inCode.filter((v) => !vendors.includes(v)).map((v) => v.id);
+  return { vendors, detected: false, unlisted };
 }
 
 /** Findings are range-adjusted: with a range, only added lines can fail; the rest become non-failing `existing`. */
@@ -33,8 +55,8 @@ export function runScan(
   now: Date,
   range?: string,
 ): { findings: Finding[]; existing: Finding[]; fyi: ChangeEntry[] } {
-  const vendors = loadVendors(cwd);
-  if (!vendors) return { findings: [], existing: [], fyi: [] };
+  const { vendors } = loadVendors(cwd);
+  if (vendors.length === 0) return { findings: [], existing: [], fyi: [] };
 
   let added: Map<string, Set<number>> | null = null;
   if (range !== undefined) {
@@ -47,7 +69,12 @@ export function runScan(
   }
 
   const entries = vendors.flatMap((v) => readStore(cwd, v.id).entries);
-  const { findings: all, fyi } = match(entries, inventory(cwd, vendors), now);
+  const reads = new Map<string, Set<string>>();
+  for (const e of entries) {
+    if (!needsAction(e)) continue;
+    for (const f of e.fields ?? []) reads.set(e.vendor, (reads.get(e.vendor) ?? new Set()).add(fieldKey(f)));
+  }
+  const { findings: all, fyi } = match(entries, inventory(cwd, vendors, undefined, { reads }), now);
   if (!added) return { findings: all, existing: [], fyi };
 
   const findings: Finding[] = [];

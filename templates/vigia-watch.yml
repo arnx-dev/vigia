@@ -34,3 +34,11 @@ jobs:
         uses: arnx-dev/vigia@main
         with:
           command: issues
+      # Optional: mail the affected calls through Resend.
+      # - name: Email findings
+      #   uses: arnx-dev/vigia@main
+      #   with:
+      #     command: email
+      #     resend-key: ${{ secrets.RESEND_API_KEY }}
+      #     email-to: dev@example.com
+      #     email-from: vigia <vigia@example.com>

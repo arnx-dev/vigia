@@ -36,7 +36,7 @@ export async function watch(
   vendors: Vendor[],
   root: string,
   now: Date,
-  opts: { maxExtracts?: number } = {},
+  opts: { maxExtracts?: number; since?: string /* YYYY-MM-DD: older dated links are skipped */ } = {},
 ): Promise<WatchResult[]> {
   const stamp = now.toISOString();
   const max = opts.maxExtracts ?? MAX_EXTRACTS;
@@ -87,7 +87,8 @@ export async function watch(
         continue;
       }
       const status: PageStatus = doc.changeTracking?.changeStatus ?? "unknown";
-      const retry = store.pages[d.url]?.status === "unknown";
+      // A page this store has never recorded is processed even when the service has seen it before.
+      const retry = !Object.hasOwn(store.pages, d.url) || store.pages[d.url].status === "unknown";
       page.status = status;
       if (status === "unknown") page.warning = doc.warning ?? "no change tracking in the response";
       if (status === "same" && !retry) continue;
@@ -108,11 +109,23 @@ export async function watch(
         continue;
       }
       const re = d.entryLink ? new RegExp(d.entryLink) : null;
+      const entryLinks = [...new Set(doc.links ?? [])].filter((l) => re !== null && re.test(l));
+      // linkLine: the index says on each link's line what kind of entry it is (e.g. "Breaking").
+      const lineRe = d.linkLine ? new RegExp(d.linkLine) : null;
+      const indexLines = lineRe ? (doc.markdown ?? "").split("\n") : [];
+      const wanted = entryLinks.filter((l) => {
+        if (!lineRe) return true;
+        const bare = l.replace(/\.md$/, "");
+        return indexLines.some((line) => line.includes(bare) && lineRe.test(line));
+      });
+      if (lineRe && entryLinks.length > 0 && wanted.length === 0) {
+        warn(page, `no link passed linkLine: ${entryLinks.length} links skipped`);
+      }
+      const day = (l: string) => /\d{4}-\d{2}-\d{2}/.exec(l)?.[0] ?? null;
       const links = newestFirst(
-        [...new Set(doc.links ?? [])].filter(
+        wanted.filter(
           (l) =>
-            re !== null &&
-            re.test(l) &&
+            (opts.since === undefined || day(l) === null || day(l)! >= opts.since) &&
             (!Object.hasOwn(store.pages, l) || store.pages[l].status === "unknown"),
         ),
       );

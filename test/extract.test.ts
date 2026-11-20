@@ -120,6 +120,69 @@ describe("validateEntry", () => {
   };
   const v = (o: Record<string, unknown>) => validateEntry({ ...base, ...o }, md, abacate, URL_A);
 
+  it("finds a plain quote in markdown with links and escaped underscores", () => {
+    const page =
+      "Adds the [submission\\_method](https://docs.example/api/disputes#submission_method) property to the " +
+      '[evidence\\_details](https://docs.example/api/disputes "Evidence") hash on the [Dispute](https://docs.example/api/disputes) object.';
+    const e = validateEntry(
+      {
+        ...base,
+        kind: "added",
+        breaking: false,
+        endpoints: [],
+        fields: ["submission_method"],
+        quote: "Adds the submission_method property to the evidence_details hash on the Dispute object.",
+      },
+      page,
+      stripe,
+      URL_S,
+      "links",
+    );
+    expect(e).not.toBeNull();
+    expect(e!.fields).toEqual(["submission_method"]);
+  });
+
+  it("keeps webhook event names only when the page writes them", () => {
+    const page = "The `charge.refund.updated` event is removed. All `charge.dispute.*` events change. See also invoice.paid_out_of_band.";
+    const e = validateEntry(
+      {
+        ...base,
+        endpoints: [],
+        events: ["charge.refund.updated", "charge.dispute.*", "invoice.paid", "customer.created", "refund", "Charge.Refund"],
+        quote: "The charge.refund.updated event is removed.",
+      },
+      page,
+      stripe,
+      URL_S,
+      "links",
+    );
+    expect(e!.events).toEqual(["charge.refund.updated", "charge.dispute.*"]);
+  });
+
+  it("accepts a quote joined from two paragraphs of a page served as escaped markdown", () => {
+    const page = [
+      "\\## What’s new",
+      "",
+      "Within a \\[Checkout Session\\](https://docs.example/api/checkout/sessions/object.md), the \\`shipping\\_details\\` top-level field has moved.",
+      "",
+      "\\## Why is this a breaking change?",
+      "",
+      "This change breaks compatibility because we’re removing the \\`shipping\\_details\\` field. Update your integration.",
+    ].join("\n");
+    const raw = {
+      ...base,
+      endpoints: ["GET /api/checkout/sessions"],
+      fields: ["shipping_details"],
+      quote: "Within a Checkout Session, the `shipping_details` top-level field has moved. This change breaks compatibility because we’re removing the `shipping_details` field. Update your integration.",
+    };
+    const e = validateEntry(raw, page, stripe, URL_S, "links");
+    expect(e).not.toBeNull();
+    expect(e!.fields).toEqual(["shipping_details"]);
+    expect(e!.endpoints).toEqual([]); // a path inside a docs link is not an endpoint
+    // one sentence that is not on the page sinks the whole quote
+    expect(validateEntry({ ...raw, quote: raw.quote + " It also deletes your account." }, page, stripe, URL_S, "links")).toBeNull();
+  });
+
   it("grounds replacements and drops them from endpoints", () => {
     const text = "GET /v2/checkouts/get is replaced by GET /v2/subscriptions/checkouts/get today.";
     const e = validateEntry(
@@ -237,5 +300,36 @@ describe("validateEntry", () => {
     const e = v({ endpoints: [], sunset_date: "soon" })!;
     expect(e.sunset_date).toBeNull();
     expect(e.endpoints).toEqual([]);
+  });
+});
+
+describe("exceptions to a scope-wide change", () => {
+  it("keeps only excepted paths the page writes", () => {
+    const vendor: Vendor = { id: "firecrawl", name: "Firecrawl", docs: [{ url: "https://docs.example/migrate", mode: "page" }], hosts: ["api.firecrawl.dev"] };
+    const page = "The v1 API shuts down on December 10, 2026. Calls to /v1/extract or /v1/deep-research are not part of this migration.";
+    const e = validateEntry(
+      {
+        date: "2026-12-10", title: "v1 shuts down", kind: "sunset", breaking: true, endpoints: [], replacements: [], resources: [],
+        scope_prefix: "/v1/", sunset_date: "2026-12-10", exceptions: ["/v1/extract", "POST /v1/deep-research", "/v1/agent", "extract"],
+        quote: "The v1 API shuts down on December 10, 2026.",
+      },
+      page, vendor, "https://docs.example/migrate",
+    );
+    expect(e).toMatchObject({ scope_prefix: "/v1/", sunset_date: "2026-12-10", exceptions: ["/v1/extract", "/v1/deep-research"] });
+  });
+});
+
+describe("a version shutdown named only by its version", () => {
+  it("takes the path prefix from the version name when the quote names it", () => {
+    const vendor: Vendor = { id: "firecrawl", name: "Firecrawl", docs: [{ url: "https://docs.example/migrate", mode: "page" }], hosts: ["api.firecrawl.dev"] };
+    const raw = {
+      date: "2026-12-10", title: "Migrate", kind: "sunset", breaking: true, endpoints: [], replacements: [], resources: [],
+      api_version: "v1", scope_prefix: null, sunset_date: "2026-12-10",
+      quote: "The v1 scrape and crawl endpoints stop working on December 10, 2026.",
+    };
+    const page = raw.quote;
+    expect(validateEntry(raw, page, vendor, "https://docs.example/migrate")!.scope_prefix).toBe("/v1/");
+    expect(validateEntry({ ...raw, kind: "added" }, page, vendor, "https://docs.example/migrate")!.scope_prefix).toBeNull();
+    expect(validateEntry({ ...raw, api_version: "v3" }, page, vendor, "https://docs.example/migrate")!.scope_prefix).toBeNull();
   });
 });
