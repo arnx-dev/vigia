@@ -28,6 +28,10 @@ inputs:
     description: Sender on a domain verified in Resend (email only)
     required: false
     default: ""
+  email-authors:
+    description: Set to true to mail each call to whoever last changed its line; email-to gets the rest (email only, needs fetch-depth 0)
+    required: false
+    default: ""
 runs:
   using: composite
   steps:
@@ -46,6 +50,7 @@ runs:
         RESEND_API_KEY: ${{ inputs.resend-key }}
         VIGIA_EMAIL_FROM: ${{ inputs.email-from }}
         INPUT_EMAIL_TO: ${{ inputs.email-to }}
+        INPUT_EMAIL_AUTHORS: ${{ inputs.email-authors }}
         INPUT_COMMAND: ${{ inputs.command }}
         INPUT_RANGE: ${{ inputs.range }}
         INPUT_PR: ${{ inputs.pr }}
@@ -59,4 +64,5 @@ runs:
         [ -n "$INPUT_PR" ] && args+=(--pr "$INPUT_PR")
         [ "$INPUT_COMMAND" = report ] && args+=(--out site/index.html)
         [ "$INPUT_COMMAND" = email ] && args+=(--to "$INPUT_EMAIL_TO")
+        [ "$INPUT_COMMAND" = email ] && [ "$INPUT_EMAIL_AUTHORS" = true ] && args+=(--authors)
         node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}"

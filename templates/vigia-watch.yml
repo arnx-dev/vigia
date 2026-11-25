@@ -34,7 +34,10 @@ jobs:
         uses: arnx-dev/vigia@main
         with:
           command: issues
-      # Optional: mail the affected calls through Resend.
+      # Optional: mail the affected calls through Resend. Each call is mailed once, then again as its
+      # deadline gets close; .vigia/sent.json keeps the record (hashes only, no addresses).
+      # With email-authors, each call goes to whoever last changed its line and email-to gets the rest;
+      # that needs `fetch-depth: 0` on the checkout step above.
       # - name: Email findings
       #   uses: arnx-dev/vigia@main
       #   with:
@@ -42,3 +45,13 @@ jobs:
       #     resend-key: ${{ secrets.RESEND_API_KEY }}
       #     email-to: dev@example.com
       #     email-from: vigia <vigia@example.com>
+      #     email-authors: true
+      # - name: Keep the record of sent mail
+      #   run: |
+      #     if [ -n "$(git status --porcelain .vigia/sent.json)" ]; then
+      #       git config user.name "github-actions[bot]"
+      #       git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      #       git add .vigia/sent.json
+      #       git commit -m "vigia: record of sent mail"
+      #       git push
+      #     fi

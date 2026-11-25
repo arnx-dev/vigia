@@ -14,7 +14,7 @@ export const DEFAULT_FROM = "vigia <onboarding@resend.dev>";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** One section per vendor change, with the calls it affects. Only failing findings are mailed. */
-export function buildEmail(findings: Finding[], repo: string, from: string, to: string): Email | null {
+export function buildEmail(findings: Finding[], repo: string, from: string, to: string, note?: string): Email | null {
   const failing = findings.filter((f) => f.failing);
   if (failing.length === 0) return null;
   const groups = new Map<string, Finding[]>();
@@ -23,6 +23,10 @@ export function buildEmail(findings: Finding[], repo: string, from: string, to: 
   const subject = `vigia: ${n} ${n === 1 ? "call" : "calls"} in ${repo} affected by vendor API changes`;
   const text: string[] = [`${repo}: ${n} ${n === 1 ? "call is" : "calls are"} affected by vendor API changes.`, ""];
   const html: string[] = [`<p><strong>${esc(repo)}</strong>: ${n} ${n === 1 ? "call is" : "calls are"} affected by vendor API changes.</p>`];
+  if (note) {
+    text.push(note, "");
+    html.push(`<p>${esc(note)}</p>`);
+  }
   for (const group of groups.values()) {
     const e = group[0].entry;
     const left = group[0].daysLeft !== null ? ` (${group[0].daysLeft} days left)` : "";

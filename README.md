@@ -44,6 +44,8 @@ Below, `vigia` = `node /path/to/vigia/dist/cli.js`.
 
 To get the affected calls by email, add the `RESEND_API_KEY` secret and the commented step in `templates/vigia-watch.yml`, or run `RESEND_API_KEY=... vigia email --to you@example.com --from "vigia <vigia@your-domain>"` (the sender must be on a domain verified in Resend).
 
+Each call is mailed once, and again when its deadline is 30, 14, 7, 3 and 1 days away; `--all` sends everything again. The record is `.vigia/sent.json` (hashes only, no addresses): commit it so the next run sees it. With `--authors` each call goes to whoever last changed its line (`git blame`), and `--to` gets the calls whose author has no usable address, such as a GitHub no-reply address. In the Action that is `email-authors: true`, and the checkout needs `fetch-depth: 0`.
+
 Locally: `vigia scan` (exits 1 if any call is affected), `vigia scan --json`, `vigia report --out site/index.html`.
 
 The templates use `arnx-dev/vigia@main` (pin a tag or SHA once released). An optional workflow with `command: report` publishes the page to GitHub Pages (see the vigia-demo repository).

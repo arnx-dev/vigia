@@ -479,6 +479,95 @@ describe("email", () => {
     expect(r.text).toBe("no affected call sites: nothing to send");
   });
 
+  it("mails a finding once, and again when its deadline gets close", async () => {
+    const dated = { ...entry, sunset_date: "2026-12-20" };
+    writeStore(root, { schema_version: 1, vendor: "abacatepay", pages: {}, entries: [dated] });
+    const at = async (day: string, argv = ["email", "--to", "dev@example.com"]) => {
+      const sent: unknown[] = [];
+      const lines: string[] = [];
+      const code = await main(argv, {}, { cwd: root, now: new Date(day), out: (s) => lines.push(s), send: async (m) => (sent.push(m), "id") });
+      return { code, n: sent.length, text: lines.join("\n") };
+    };
+    expect((await at("2026-11-09T00:00:00Z")).n).toBe(1); // 41 days left
+    expect(await at("2026-11-10T00:00:00Z")).toEqual({ code: 0, n: 0, text: "nothing new to send" });
+    expect((await at("2026-11-21T00:00:00Z")).n).toBe(1); // 29 days left: under 30
+    expect((await at("2026-11-22T00:00:00Z")).n).toBe(0);
+    expect((await at("2026-12-14T00:00:00Z")).n).toBe(1); // 6 days left: under 7
+    expect((await at("2026-12-14T00:00:00Z", ["email", "--to", "dev@example.com", "--all"])).n).toBe(1);
+    // The record holds no address.
+    expect(readFileSync(join(root, ".vigia", "sent.json"), "utf8")).not.toContain("dev@example.com");
+  });
+
+  it("keeps a separate record for each address, and forgets a fixed call", async () => {
+    expect((await send(["email", "--to", "a@example.com"])).sent).toHaveLength(1);
+    expect((await send(["email", "--to", "b@example.com"])).sent).toHaveLength(1);
+    expect((await send(["email", "--to", "a@example.com"])).sent).toHaveLength(0);
+    writeStore(root, { schema_version: 1, vendor: "abacatepay", pages: {}, entries: [] });
+    await send(["email", "--to", "a@example.com"]);
+    writeStore(root, { schema_version: 1, vendor: "abacatepay", pages: {}, entries: [entry] });
+    expect((await send(["email", "--to", "a@example.com"])).sent).toHaveLength(1);
+  });
+
+  it("does not record a mail that Resend refused", async () => {
+    const lines: string[] = [];
+    const fail = async () => {
+      throw new Error("Resend answered 403");
+    };
+    expect(await main(["email", "--to", "a@example.com"], {}, { cwd: root, now: NOW, out: (s) => lines.push(s), send: fail })).toBe(2);
+    expect((await send(["email", "--to", "a@example.com"])).sent).toHaveLength(1);
+  });
+
+  describe("--authors", () => {
+    const commitAs = (email: string, msg: string) =>
+      execFileSync("git", ["-c", `user.email=${email}`, "-c", "user.name=t", "commit", "-qam", msg], { cwd: root });
+
+    beforeEach(() => {
+      execFileSync("git", ["init", "-q"], { cwd: root });
+      execFileSync("git", ["add", "-A"], { cwd: root });
+      commitAs("ana@example.com", "first");
+    });
+
+    it("mails the person who last changed the line", async () => {
+      const r = await send(["email", "--to", "team@example.com", "--authors", "--repo", "acme/shop"]);
+      expect(r.code).toBe(0);
+      expect(r.sent.map((m) => m.to)).toEqual(["ana@example.com"]);
+      expect(r.sent[0].text).toContain("You last changed these lines.");
+      // The address is in the git history, but the log does not repeat it in full.
+      expect(r.text).toBe("sent to a…@example.com: vigia: 1 call in acme/shop affected by vendor API changes (id_1)");
+    });
+
+    it("falls back to --to for an address that cannot receive mail", async () => {
+      for (const email of ["123+ana@users.noreply.github.com", "41898282+github-actions[bot]@users.noreply.github.com", "nobody"]) {
+        execFileSync("git", ["-c", `user.email=${email}`, "-c", "user.name=t", "commit", "-q", "--amend", "--reset-author", "-m", "first"], { cwd: root });
+        rmSync(join(root, ".vigia", "sent.json"), { force: true });
+        const r = await send(["email", "--to", "team@example.com", "--authors"]);
+        expect(r.sent.map((m) => m.to)).toEqual(["team@example.com"]);
+        expect(r.sent[0].text).not.toContain("You last changed");
+      }
+    });
+
+    it("falls back to --to for a line that is not committed", async () => {
+      const file = join(root, "src", "pay.ts");
+      writeFileSync(file, readFileSync(file, "utf8").replace(/^(.*checkouts\/get.*)$/m, "$1 // edited"));
+      const r = await send(["email", "--to", "team@example.com", "--authors"]);
+      expect(r.sent.map((m) => m.to)).toEqual(["team@example.com"]);
+    });
+
+    it("falls back to --to in a shallow clone, and says why", async () => {
+      const file = join(root, "README.md");
+      writeFileSync(file, "x\n");
+      execFileSync("git", ["add", "-A"], { cwd: root });
+      commitAs("bia@example.com", "second");
+      const shallow = mkdtempSync(join(tmpdir(), "vigia-shallow-"));
+      execFileSync("git", ["clone", "-q", "--depth", "1", `file://${root}`, shallow]);
+      const sent: { to: string }[] = [];
+      const lines: string[] = [];
+      await main(["email", "--to", "team@example.com", "--authors"], {}, { cwd: shallow, now: NOW, out: (s) => lines.push(s), send: async (m) => (sent.push(m), "id_1") });
+      expect(sent.map((m) => m.to)).toEqual(["team@example.com"]);
+      expect(lines[0]).toBe("shallow clone: authors cannot be read, sending to --to (use fetch-depth: 0)");
+    });
+  });
+
   it("needs an address and a key", async () => {
     expect((await send(["email"])).code).toBe(2);
     expect((await send(["email", "--to", "nope"])).code).toBe(2);

@@ -5,7 +5,9 @@ import { pathToFileURL } from "node:url";
 import { arnxCheck, type ArnxCheck } from "./arnx.js";
 import { prComment, syncIssues } from "./github.js";
 import { defaultRun, type Runner } from "./run.js";
+import { isShallow, lineAuthor } from "./blame.js";
 import { buildEmail, DEFAULT_FROM, sendEmail, type Email } from "./email.js";
+import { due, prune, readSent, record, writeSent } from "./sent.js";
 import { cachedEntries } from "./extract.js";
 import { realFirecrawl, type FirecrawlLike } from "./firecrawl.js";
 import { writeLock } from "./lock.js";
@@ -27,7 +29,7 @@ export interface Deps {
 
 const USAGE = "usage: vigia <watch|scan|pr|lock|issues|email|report|revalidate> [options]";
 const SCAN_USAGE = "usage: vigia scan [--range A..B] [--json] [--strict]";
-const EMAIL_USAGE = "usage: vigia email --to ADDRESS [--from SENDER] [--repo NAME]";
+const EMAIL_USAGE = "usage: vigia email --to ADDRESS [--authors] [--all] [--from SENDER] [--repo NAME]";
 const WATCH_USAGE = "usage: vigia watch [--max-extracts N] [--since YYYY-MM-DD]";
 const NO_VENDOR = "no known vendor is called in the code: nothing to check";
 
@@ -103,16 +105,20 @@ async function run(argv: string[], env: NodeJS.ProcessEnv, deps: Deps, out: (s: 
   if (cmd === "pr") return pr(rest, env, deps, out, cwd, now);
 
   if (cmd === "email") {
-    // Mails the failing findings of the whole repository through Resend.
+    // Mails the failing findings through Resend: each one once, then again as its deadline gets close.
     let to: string | undefined;
     let from = env.VIGIA_EMAIL_FROM || DEFAULT_FROM;
     let repo = env.GITHUB_REPOSITORY || "this repository";
+    let authors = false;
+    let all = false;
     for (let i = 0; i < rest.length; i++) {
       const a = rest[i];
       const v = rest[i + 1];
       if (a === "--to" && v) to = rest[++i];
       else if (a === "--from" && v) from = rest[++i];
       else if (a === "--repo" && v) repo = rest[++i];
+      else if (a === "--authors") authors = true;
+      else if (a === "--all") all = true;
       else {
         to = undefined;
         break;
@@ -126,13 +132,40 @@ async function run(argv: string[], env: NodeJS.ProcessEnv, deps: Deps, out: (s: 
       out("RESEND_API_KEY is not set");
       return 2;
     }
-    const mail = buildEmail(runScan(cwd, now).findings, repo, from, to);
-    if (!mail) {
+    const failing = runScan(cwd, now).findings.filter((f) => f.failing);
+    const sent = readSent(cwd);
+    if (prune(sent, failing)) writeSent(cwd, sent);
+    if (failing.length === 0) {
       out("no affected call sites: nothing to send");
       return 0;
     }
-    const id = await (deps.send ?? ((m) => sendEmail(env.RESEND_API_KEY!, m)))(mail);
-    out(`sent to ${to}: ${mail.subject}${id ? ` (${id})` : ""}`);
+
+    // With --authors each call goes to whoever last changed its line; --to gets the rest.
+    const git = deps.run ?? defaultRun;
+    if (authors && isShallow(cwd, git)) {
+      out("shallow clone: authors cannot be read, sending to --to (use fetch-depth: 0)");
+      authors = false;
+    }
+    const byAddress = new Map<string, Finding[]>();
+    for (const f of failing) {
+      const who = (authors && lineAuthor(cwd, f.site.file, f.site.line, git)) || to;
+      byAddress.set(who, [...(byAddress.get(who) ?? []), f]);
+    }
+
+    let mails = 0;
+    for (const [address, mine] of byAddress) {
+      const news = all ? mine : mine.filter((f) => due(f, sent, address));
+      const mail = buildEmail(news, repo, from, address, address === to ? undefined : "You last changed these lines.");
+      if (!mail) continue;
+      const id = await (deps.send ?? ((m) => sendEmail(env.RESEND_API_KEY!, m)))(mail);
+      record(sent, address, news, now);
+      writeSent(cwd, sent);
+      mails++;
+      // An author's address is not repeated in full in a log others can read.
+      const shown = address === to ? address : address.replace(/^(.)[^@]*/, "$1…");
+      out(`sent to ${shown}: ${mail.subject}${id ? ` (${id})` : ""}`);
+    }
+    if (mails === 0) out("nothing new to send");
     return 0;
   }
 
