@@ -1,7 +1,9 @@
+import { generateKeyPairSync } from "node:crypto";
 import { cpSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { writeStore } from "../src/store.js";
+import type { Settings } from "../src/app/settings.js";
 import type { ChangeEntry } from "../src/types.js";
 
 export const NOW = new Date("2026-11-09T00:00:00Z");
@@ -41,3 +43,12 @@ export function changesDir(entries: ChangeEntry[] = [entry]): string {
   writeStore(dir, { schema_version: 1, vendor: "abacatepay", pages: {}, entries });
   return dir;
 }
+
+const pem = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ type: "pkcs8", format: "pem" }) as string;
+/** Server settings for tests: everything off, a throwaway key. */
+export const settings = (over: Partial<Settings> = {}): Settings => ({
+  port: 0, dataDir: tmp("data"), appId: "42", privateKey: pem, webhookSecret: "s3cret", botLogin: "vigia-watch[bot]",
+  firecrawlKey: null, resendKey: null, watchOn: false, mailOn: false, creditCap: 12, cadence: { "*": 1 }, watchHour: 9,
+  maxRepoKb: 204800, jobSeconds: 120, mailPerDay: 3, installUrl: "https://github.com/apps/vigia-watch", ...over,
+});
+

@@ -1,0 +1,76 @@
+#!/usr/bin/env node
+// The vigia server: webhooks in, one job at a time out, the feed, and the daily watch.
+import { mkdirSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { realFirecrawl } from "../firecrawl.js";
+import { dailyRun, publishFeed, startDaily } from "./daily.js";
+import { Queue, runChild, type Job } from "./jobs.js";
+import { forgetRepo, mailRepo } from "./mail.js";
+import { createServer } from "./server.js";
+import { readSettings } from "./settings.js";
+import { spawnJob } from "./spawn.js";
+import { github } from "./gh.js";
+import { installationToken } from "./auth.js";
+import { parseConfig, type Config } from "../config.js";
+import { sendEmail } from "../email.js";
+
+const s = readSettings(process.env);
+const log = (line: string) => process.stdout.write(`${new Date().toISOString()} ${line}\n`);
+const JOB = fileURLToPath(new URL("./job-main.js", import.meta.url));
+const tmp = join(tmpdir(), "vigia-jobs");
+mkdirSync(tmp, { recursive: true });
+mkdirSync(s.dataDir, { recursive: true });
+
+async function work(j: Job): Promise<void> {
+  if (j.kind === "forget") {
+    forgetRepo(j.repo, s);
+    log(`${j.repo}: forgotten`);
+    return;
+  }
+  const now = new Date();
+  const { findings } = await spawnJob(j, {
+    s,
+    fetch,
+    now,
+    tmp,
+    log,
+    child: (input, env, seconds) => runChild(process.execPath, [JOB], input, env, seconds),
+  });
+  if (j.kind !== "repo" || !s.mailOn || !s.resendKey || findings.length === 0) return;
+  // Mail goes only to an address the repository's default branch sets in its config.
+  const api = github(await installationToken(j.inst, s, now, fetch), fetch);
+  let config: Config | null = null;
+  try {
+    const text = await api.fileText(j.repo, ".vigia/config.yaml", (await api.repoInfo(j.repo)).defaultBranch);
+    config = text === null ? null : parseConfig(text);
+  } catch {
+    config = null;
+  }
+  const key = s.resendKey;
+  const sent = await mailRepo(j.repo, findings, config, { s, now, send: (m) => sendEmail(key, m) });
+  if (sent > 0) log(`${j.repo}: ${sent} mail sent`);
+}
+
+const queue = new Queue(work, (j, e) => log(`${j.repo}: job failed: ${e instanceof Error ? e.message : String(e)}`));
+publishFeed(s.dataDir, s.watchOn && s.firecrawlKey ? null : "watch is off", new Date());
+const feedText = () => readFileSync(join(s.dataDir, "changes.json"), "utf8");
+
+const server = createServer(s, (j) => queue.push(j), feedText);
+server.listen(s.port, "127.0.0.1", () => log(`listening on 127.0.0.1:${s.port}; watch ${s.watchOn ? "on" : "off"}; mail ${s.mailOn ? "on" : "off"}`));
+
+const stop = startDaily(
+  () => dailyRun({ s, fc: s.firecrawlKey ? realFirecrawl(s.firecrawlKey) : null, now: new Date(), push: (j) => queue.push(j), fetch, log }),
+  s.watchHour,
+  (e) => log(`daily: failed: ${e instanceof Error ? e.message : String(e)}`),
+);
+
+for (const sig of ["SIGTERM", "SIGINT"] as const) {
+  process.on(sig, () => {
+    stop();
+    server.close();
+    void queue.idle().then(() => process.exit(0));
+    setTimeout(() => process.exit(0), 5000).unref();
+  });
+}

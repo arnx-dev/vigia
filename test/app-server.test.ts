@@ -6,16 +6,7 @@ import type { Job } from "../src/app/jobs.js";
 import { createServer, jobsFor } from "../src/app/server.js";
 import { spawnJob } from "../src/app/spawn.js";
 import { clearTokens } from "../src/app/auth.js";
-import { generateKeyPairSync } from "node:crypto";
-import type { Settings } from "../src/app/settings.js";
-import { tmp } from "./helpers.js";
-
-const pem = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ type: "pkcs8", format: "pem" }) as string;
-export const settings = (over: Partial<Settings> = {}): Settings => ({
-  port: 0, dataDir: tmp("data"), appId: "42", privateKey: pem, webhookSecret: "s3cret", botLogin: "vigia-watch[bot]",
-  firecrawlKey: null, resendKey: null, watchOn: false, mailOn: false, creditCap: 12, cadence: { "*": 1 }, watchHour: 9,
-  maxRepoKb: 204800, jobSeconds: 120, mailPerDay: 3, installUrl: "https://github.com/apps/vigia-watch", ...over,
-});
+import { settings, tmp } from "./helpers.js";
 
 let server: Server | undefined;
 afterEach(() => server?.close());
