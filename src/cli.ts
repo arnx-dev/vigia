@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-import { appendFileSync, existsSync, readdirSync, realpathSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, realpathSync } from "node:fs";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { arnxCheck, type ArnxCheck } from "./arnx.js";
 import { prComment, syncIssues } from "./github.js";
 import { defaultRun, type Runner } from "./run.js";
@@ -53,6 +53,24 @@ async function run(argv: string[], env: NodeJS.ProcessEnv, deps: Deps, out: (s: 
   const cmd = bare ? "scan" : argv[0];
   const rest = bare ? argv : argv.slice(1);
   const strict = rest.includes("--strict");
+
+  if (cmd === "init") {
+    // Writes the one workflow file that runs vigia on GitHub Actions.
+    const rel = ".github/workflows/vigia.yml";
+    if (rest.length > 0) {
+      out("usage: vigia init");
+      return 2;
+    }
+    const file = join(cwd, rel);
+    if (existsSync(file)) {
+      out(`${rel} already exists`);
+      return 2;
+    }
+    mkdirSync(join(cwd, ".github", "workflows"), { recursive: true });
+    copyFileSync(fileURLToPath(new URL("../templates/vigia.yml", import.meta.url)), file);
+    out(`wrote ${rel}`);
+    return 0;
+  }
 
   if (cmd === "lock") {
     const LOCK_USAGE = "usage: vigia lock <entry-id> [--version] [--workdir dir]";

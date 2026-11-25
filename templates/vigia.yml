@@ -1,0 +1,32 @@
+name: vigia
+# never switch to pull_request_target: pull request code is checked out here
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+jobs:
+  vigia:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # On a pull request: checks the calls it adds and comments. On the schedule: opens issues.
+      # Vendor changes come from vigia's public feed, so no key is needed.
+      # pin a tag or SHA once released
+      - uses: arnx-dev/vigia@main
+        # Optional: mail the affected calls through your own Resend account (schedule only).
+        # with:
+        #   resend-key: ${{ secrets.RESEND_API_KEY }}
+        #   email-to: dev@example.com
+        #   email-from: vigia <vigia@example.com>
+        #   email-authors: true

@@ -1,54 +1,102 @@
 # vigia
 
-vigia reads vendor API changelogs (through Firecrawl) and stores each change with its quote from the page.
-It then looks for affected calls in your code and reports `file:line`. No matching call, no finding.
-Breaking changes fail `scan`, the PR check and open issues.
+vigia tells you which lines of your code a vendor's API change will break, before it breaks.
 
-## Run from source (no npm package yet)
+It reads vendor API changelogs every day and keeps each change with the vendor's own sentence.
+It then looks for affected calls in your code and reports `file:line`. No matching call, no finding.
+Reading the code uses the TypeScript parser: no model, no network, the same result every time.
+
+## Use it
+
+**GitHub App (one click).** Install [vigia-watch](https://github.com/apps/vigia-watch) and pick repositories. You get:
+
+- an issue for each vendor change that hits your code, mentioning who last changed the line;
+- a check on every pull request, which fails only for affected calls the pull request adds.
+
+No key, no workflow file. The App reads your code and never runs it.
+
+**CLI.** In a project:
+
+```sh
+vigia
+```
+
+It downloads the changes vigia knows about ([the feed](https://vigia.arnx.dev/changes.json)), checks the project and exits 1 if any call is affected.
+Nothing is written into the project. `vigia --json` prints the findings as JSON.
+
+There is no npm package yet, so run it from a clone:
 
 ```sh
 git clone https://github.com/arnx-dev/vigia.git
 cd vigia && npm ci && npm run build
 cd /path/to/your/project
-node /path/to/vigia/dist/cli.js scan
+node /path/to/vigia/dist/cli.js
 ```
 
 Below, `vigia` = `node /path/to/vigia/dist/cli.js`.
 
-## Quick start
+**GitHub Action.** If you prefer to run it on your own GitHub Actions instead of installing the App:
 
-1. Nothing to configure: vigia watches the catalogued vendors your code calls (SDK import, API host or pinned version).
-   To choose them yourself, add `.vigia/config.yaml`; vigia then names any vendor the code calls that the list leaves out.
+```sh
+vigia init     # writes .github/workflows/vigia.yml
+```
 
-   ```yaml
-   vendors: [stripe, abacatepay]
-   ```
+That one file checks pull requests and, once a day, opens issues. It needs no key.
+The workflow uses `arnx-dev/vigia@main` (pin a tag or SHA once released).
 
-2. Add the `FIRECRAWL_API_KEY` secret to the repository and copy `templates/vigia-watch.yml` into `.github/workflows/`.
-   It runs daily, commits only `.vigia/changes` and opens issues for affected calls.
-   Or run it locally: `FIRECRAWL_API_KEY=... vigia watch` (at most 20 extractions per vendor and run; `--max-extracts N` changes that; `--since YYYY-MM-DD` skips older entries; it ends with `credits used`).
+## Options
 
-3. Copy `templates/vigia-pr.yml` into `.github/workflows/`. On every PR it runs `vigia pr` over the diff, comments on the PR and fails only on new affected calls.
+- **Which vendors.** vigia checks the catalogued vendors your code calls (SDK import, API host or pinned version).
+  To choose them yourself, add `.vigia/config.yaml`; vigia then names any vendor the code calls that the list leaves out.
 
-4. Optional, a lock that keeps the old call from coming back:
+  ```yaml
+  vendors: [stripe, abacatepay]
+  ```
 
-   ```sh
-   npm i -D @arnx-dev/arnx@0.1.7
-   npx arnx setup
-   npx arnx approve
-   vigia lock <id>      # the id is shown by scan, the PR comment and issues
-   npx arnx check
-   ```
+- **Mail from the App.** Add an address to `.vigia/config.yaml` on the default branch and the App mails the affected calls there:
 
-   `vigia pr` runs `arnx check` too.
+  ```yaml
+  email: dev@example.com
+  ```
 
-To get the affected calls by email, add the `RESEND_API_KEY` secret and the commented step in `templates/vigia-watch.yml`, or run `RESEND_API_KEY=... vigia email --to you@example.com --from "vigia <vigia@your-domain>"` (the sender must be on a domain verified in Resend).
+  Each call is mailed once, and again when its deadline is 30, 14, 7, 3 and 1 days away.
 
-Each call is mailed once, and again when its deadline is 30, 14, 7, 3 and 1 days away; `--all` sends everything again. The record is `.vigia/sent.json` (hashes only, no addresses): commit it so the next run sees it. With `--authors` each call goes to whoever last changed its line (`git blame`), and `--to` gets the calls whose author has no usable address, such as a GitHub no-reply address. In the Action that is `email-authors: true`, and the checkout needs `fetch-depth: 0`.
+- **Mail from the Action or the CLI, with your own Resend account.** Uncomment the mail lines in the workflow, or run
+  `RESEND_API_KEY=... vigia email --to you@example.com --from "vigia <vigia@your-domain>"` (the sender must be on a domain verified in Resend).
+  The record of what was sent is `.vigia/sent.json` (hashes only, no addresses): commit it so the next run sees it; `--all` sends everything again.
+  With `--authors` each call goes to whoever last changed its line (`git blame`), and `--to` gets the calls whose author has no usable address.
 
-Locally: `vigia scan` (exits 1 if any call is affected), `vigia scan --json`, `vigia report --out site/index.html`.
+- **A lock that keeps the old call from coming back** (CLI and Action):
 
-The templates use `arnx-dev/vigia@main` (pin a tag or SHA once released). An optional workflow with `command: report` publishes the page to GitHub Pages (see the vigia-demo repository).
+  ```sh
+  npm i -D @arnx-dev/arnx@0.1.7
+  npx arnx setup
+  npx arnx approve
+  vigia lock <id>      # the id is shown by vigia and in the pull request comment
+  npx arnx check
+  ```
+
+  `vigia pr` runs `arnx check` too.
+
+- **A report page.** `vigia report --out site/index.html`; a workflow with `command: report` publishes it to GitHub Pages (see the vigia-demo repository).
+
+## Run your own watch
+
+You do not need this: the feed is kept up to date for everyone. To read the changelogs yourself, with your own Firecrawl key:
+
+```sh
+FIRECRAWL_API_KEY=... vigia watch
+```
+
+It stores the changes in `.vigia/changes` (commit them); a project with that directory uses it instead of the feed.
+At most 20 extractions per vendor and run (`--max-extracts N`); `--since YYYY-MM-DD` skips older entries; it ends with `credits used`.
+`templates/vigia-watch.yml` runs it daily on GitHub Actions and commits the result.
+
+## Run the server yourself
+
+The App's server is in `src/app/`: it receives GitHub webhooks, checks each repository in a separate process with a time limit,
+runs the daily watch under a credit cap and serves the feed. `deploy/` has a systemd unit, a Caddy config, the list of settings
+(`vigia.env.example`) and the App's settings (`app-manifest.json`). Start it with `npm run app`.
 
 ## What vigia reads in your code
 
@@ -65,8 +113,9 @@ An old pinned version (`apiVersion: "2024-06-20"`) shows as a heads-up, never a 
 
 ## Limits
 
-- Locks run under vitest or jest (with neither, `node:test`).
 - TS/JS only: `.ts .tsx .js .jsx .mjs .cjs .mts .cts`.
 - Catalogued vendors only (`vendors/`): Stripe, AbacatePay, Resend, Firecrawl, WorkOS, Devin API. For Stripe only entries its changelog marks as breaking are read.
 - A client passed around as a function argument or through a context object is not followed.
-- Locks read source text.
+- The App skips repositories over 200 MB and gives each check 120 seconds.
+- The App ignores a repository's own `.vigia/changes` and `.vigia/vendors`, and reads `.vigia/config.yaml` from the default branch only.
+- Locks run under vitest or jest (with neither, `node:test`), and read source text.

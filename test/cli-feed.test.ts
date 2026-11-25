@@ -80,3 +80,53 @@ describe("plain vigia", () => {
     expect(r.text).toContain("usage: vigia [scan|watch|pr|issues|email|report|lock|revalidate|init] [options]");
   });
 });
+
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { parse } from "yaml";
+
+describe("vigia init", () => {
+  it("writes one workflow file and refuses to overwrite it", async () => {
+    const p = bareProject();
+    const r = await run(["init"], p, down);
+    expect(r.code).toBe(0);
+    expect(r.text).toBe("wrote .github/workflows/vigia.yml");
+    const file = join(p, ".github", "workflows", "vigia.yml");
+    const wf = parse(readFileSync(file, "utf8"));
+    expect(Object.keys(wf.on).sort()).toEqual(["pull_request", "schedule", "workflow_dispatch"]);
+    expect(wf.permissions).toEqual({ contents: "read", issues: "write", "pull-requests": "write" });
+    const steps = wf.jobs.vigia.steps;
+    expect(steps[0].with).toMatchObject({ "fetch-depth": 0, "persist-credentials": false });
+    expect(steps.at(-1).uses).toBe("arnx-dev/vigia@main");
+    expect(steps.at(-1).with).toBeUndefined();
+
+    writeFileSync(file, "mine\n");
+    const again = await run(["init"], p, down);
+    expect(again.code).toBe(2);
+    expect(again.text).toBe(".github/workflows/vigia.yml already exists");
+    expect(readFileSync(file, "utf8")).toBe("mine\n");
+  });
+
+  it("takes no options", async () => {
+    const r = await run(["init", "--force"], bareProject(), down);
+    expect(r.code).toBe(2);
+    expect(r.text).toBe("usage: vigia init");
+  });
+});
+
+describe("the Action", () => {
+  const action = parse(readFileSync(join(import.meta.dirname, "..", "action.yml"), "utf8"));
+  const script: string = action.runs.steps.at(-1).run;
+
+  it("needs no input", () => {
+    for (const [name, input] of Object.entries<{ required?: boolean }>(action.inputs)) {
+      expect(input.required, name).not.toBe(true);
+    }
+  });
+
+  it("picks the command from the event when none is given", () => {
+    expect(script).toContain('"$GITHUB_EVENT_NAME" = pull_request');
+    expect(action.runs.steps.at(-1).env.PR_BASE).toBe("${{ github.base_ref }}");
+    expect(action.runs.steps.at(-1).env.PR_NUMBER).toBe("${{ github.event.number }}");
+  });
+});
+void mkdirSync;

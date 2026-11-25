@@ -2,8 +2,11 @@ name: vigia
 description: Watch vendor API docs and flag code that calls deprecated endpoints
 inputs:
   command:
-    description: watch, pr, issues, email or report
-    required: true
+    description: >-
+      Leave empty: a pull request gets the check and comment, any other event opens issues
+      (and mails them when resend-key and email-to are set). Or one of watch, pr, issues, email, report.
+    required: false
+    default: ""
   range:
     description: Git range for pr (A..B)
     required: false
@@ -54,15 +57,31 @@ runs:
         INPUT_COMMAND: ${{ inputs.command }}
         INPUT_RANGE: ${{ inputs.range }}
         INPUT_PR: ${{ inputs.pr }}
+        PR_BASE: ${{ github.base_ref }}
+        PR_NUMBER: ${{ github.event.number }}
       run: |
+        vigia() { node "$GITHUB_ACTION_PATH/dist/cli.js" "$@"; }
+        mail=(email --to "$INPUT_EMAIL_TO")
+        [ "$INPUT_EMAIL_AUTHORS" = true ] && mail+=(--authors)
+
+        if [ -z "$INPUT_COMMAND" ]; then
+          # No command: the event decides.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            vigia pr --range "origin/$PR_BASE..HEAD" --pr "$PR_NUMBER"
+          else
+            vigia issues
+            if [ -n "$RESEND_API_KEY" ] && [ -n "$INPUT_EMAIL_TO" ]; then vigia "${mail[@]}"; fi
+          fi
+          exit
+        fi
+
         case "$INPUT_COMMAND" in
           watch|pr|issues|email|report) ;;
           *) echo "error: command must be watch, pr, issues, email or report"; exit 2 ;;
         esac
+        if [ "$INPUT_COMMAND" = email ]; then vigia "${mail[@]}"; exit; fi
         args=("$INPUT_COMMAND")
         [ -n "$INPUT_RANGE" ] && args+=(--range "$INPUT_RANGE")
         [ -n "$INPUT_PR" ] && args+=(--pr "$INPUT_PR")
         [ "$INPUT_COMMAND" = report ] && args+=(--out site/index.html)
-        [ "$INPUT_COMMAND" = email ] && args+=(--to "$INPUT_EMAIL_TO")
-        [ "$INPUT_COMMAND" = email ] && [ "$INPUT_EMAIL_AUTHORS" = true ] && args+=(--authors)
-        node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}"
+        vigia "${args[@]}"

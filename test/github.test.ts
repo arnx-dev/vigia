@@ -139,13 +139,13 @@ describe("prComment", () => {
 
 describe("workflow templates", () => {
   const t = (n: string) => readFileSync(join(import.meta.dirname, "..", "templates", n), "utf8");
-  it("pr template checks out full history without persisting credentials", () => {
-    const doc = parse(t("vigia-pr.yml")) as { jobs: { check: { steps: { uses?: string; with?: Record<string, unknown> }[] } } };
-    const co = doc.jobs.check.steps.find((st) => st.uses?.startsWith("actions/checkout"))!;
+  it("the workflow checks out full history without persisting credentials", () => {
+    const doc = parse(t("vigia.yml")) as { jobs: { vigia: { steps: { uses?: string; with?: Record<string, unknown> }[] } } };
+    const co = doc.jobs.vigia.steps.find((st) => st.uses?.startsWith("actions/checkout"))!;
     expect(co.with).toEqual({ "fetch-depth": 0, "persist-credentials": false });
   });
-  it("pr template references no Firecrawl secret", () => {
-    expect(t("vigia-pr.yml")).not.toContain("FIRECRAWL");
+  it("the workflow references no Firecrawl secret", () => {
+    expect(t("vigia.yml")).not.toContain("FIRECRAWL");
   });
   it("action.yml has no expression inside run blocks", () => {
     const doc = parse(t("../action.yml")) as { runs: { steps: { run?: string }[] } };
