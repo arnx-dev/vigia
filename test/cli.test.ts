@@ -115,6 +115,8 @@ describe("scan", () => {
 
   it("no config: the vendors are the ones the code calls", async () => {
     const bare = project(false);
+    // The project keeps its own (empty) changes, so the feed is not used.
+    writeStore(bare, { schema_version: 1, vendor: "abacatepay", pages: {}, entries: [] });
     const clean = await run(["scan"], bare);
     expect(clean.code).toBe(0);
     expect(clean.text.split("\n")[0]).toBe("vendors found in the code: abacatepay, stripe");
@@ -205,11 +207,11 @@ describe("watch and usage", () => {
     expect(await run(["watch"], root)).toEqual({ code: 2, text: "FIRECRAWL_API_KEY is not set" });
   });
 
-  it("unknown or missing command prints usage", async () => {
-    for (const argv of [[], ["bogus"], ["nope"]]) {
+  it("unknown command prints usage", async () => {
+    for (const argv of [["bogus"], ["nope"]]) {
       const r = await run(argv, root);
       expect(r.code).toBe(2);
-      expect(r.text).toBe("usage: vigia <watch|scan|pr|lock|issues|email|report|revalidate> [options]");
+      expect(r.text).toBe("usage: vigia [scan|watch|pr|issues|email|report|lock|revalidate|init] [options]");
     }
   });
 

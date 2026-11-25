@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { appendFileSync, existsSync, realpathSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { arnxCheck, type ArnxCheck } from "./arnx.js";
@@ -11,7 +11,8 @@ import { due, prune, readSent, record, writeSent } from "./sent.js";
 import { cachedEntries } from "./extract.js";
 import { realFirecrawl, type FirecrawlLike } from "./firecrawl.js";
 import { writeLock } from "./lock.js";
-import { runScan, loadVendors, ScanError } from "./scan.js";
+import { cacheDir, feedUrl, fetchFeed } from "./feed.js";
+import { runScan, loadVendors, ScanError, type ScanSource } from "./scan.js";
 import { lockCommand, renderJson, renderText } from "./render.js";
 import { reportCommand } from "./report.js";
 import { readStore, writeStore } from "./store.js";
@@ -25,9 +26,10 @@ export interface Deps {
   cwd?: string;
   run?: Runner;
   send?: (mail: Email) => Promise<string>;
+  fetch?: typeof fetch;
 }
 
-const USAGE = "usage: vigia <watch|scan|pr|lock|issues|email|report|revalidate> [options]";
+const USAGE = "usage: vigia [scan|watch|pr|issues|email|report|lock|revalidate|init] [options]";
 const SCAN_USAGE = "usage: vigia scan [--range A..B] [--json] [--strict]";
 const EMAIL_USAGE = "usage: vigia email --to ADDRESS [--authors] [--all] [--from SENDER] [--repo NAME]";
 const WATCH_USAGE = "usage: vigia watch [--max-extracts N] [--since YYYY-MM-DD]";
@@ -46,7 +48,10 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv, deps: Deps = 
 async function run(argv: string[], env: NodeJS.ProcessEnv, deps: Deps, out: (s: string) => void): Promise<number> {
   const cwd = deps.cwd ?? process.cwd();
   const now = deps.now ?? new Date();
-  const [cmd, ...rest] = argv;
+  // No command means scan: `vigia` and `vigia --json` check the project.
+  const bare = argv[0] === undefined || argv[0].startsWith("-");
+  const cmd = bare ? "scan" : argv[0];
+  const rest = bare ? argv : argv.slice(1);
   const strict = rest.includes("--strict");
 
   if (cmd === "lock") {
@@ -87,7 +92,7 @@ async function run(argv: string[], env: NodeJS.ProcessEnv, deps: Deps, out: (s: 
       out("usage: vigia issues");
       return 2;
     }
-    const { findings } = runScan(cwd, now);
+    const { findings } = runScan(cwd, now, undefined, await feedSource(cwd, env, deps, now, out));
     syncIssues(findings, deps.run ?? defaultRun, cwd, env);
     return 0;
   }
@@ -132,7 +137,7 @@ async function run(argv: string[], env: NodeJS.ProcessEnv, deps: Deps, out: (s: 
       out("RESEND_API_KEY is not set");
       return 2;
     }
-    const failing = runScan(cwd, now).findings.filter((f) => f.failing);
+    const failing = runScan(cwd, now, undefined, await feedSource(cwd, env, deps, now, out)).findings.filter((f) => f.failing);
     const sent = readSent(cwd);
     if (prune(sent, failing)) writeSent(cwd, sent);
     if (failing.length === 0) {
@@ -287,7 +292,7 @@ async function run(argv: string[], env: NodeJS.ProcessEnv, deps: Deps, out: (s: 
 
   let scanned;
   try {
-    scanned = runScan(cwd, now, range);
+    scanned = runScan(cwd, now, range, await feedSource(cwd, env, deps, now, quiet ? () => {} : out));
   } catch (e) {
     if (e instanceof ScanError && e.kind === "range") {
       out(SCAN_USAGE);
@@ -305,6 +310,26 @@ async function run(argv: string[], env: NodeJS.ProcessEnv, deps: Deps, out: (s: 
     if (notWatched) out(notWatched);
   }
   return findings.some((f) => f.failing) ? 1 : 0;
+}
+
+/**
+ * A project that keeps no changes of its own is checked against the published feed.
+ * The feed is saved outside the project; nothing is written into it.
+ */
+async function feedSource(
+  cwd: string,
+  env: NodeJS.ProcessEnv,
+  deps: Deps,
+  now: Date,
+  note: (s: string) => void,
+): Promise<ScanSource | undefined> {
+  const own = join(cwd, ".vigia", "changes");
+  if (existsSync(own) && readdirSync(own).some((f) => f.endsWith(".json"))) return undefined;
+  const dir = cacheDir(env);
+  const r = await fetchFeed(feedUrl(env), dir, now, deps.fetch ?? fetch);
+  if (r.fromCache) note(`changes last updated ${r.ageHours} hours ago (feed unreachable)`);
+  if (r.feed.stale) note(`note: ${r.feed.stale}`);
+  return { storeRoot: dir, builtinOnly: false };
 }
 
 const PR_USAGE = "usage: vigia pr [--range A..B] [--pr N]";
@@ -332,7 +357,7 @@ function prBody(findings: Finding[], existing: Finding[], arnx: ArnxCheck): stri
   return lines.join("\n").trimEnd();
 }
 
-function pr(rest: string[], env: NodeJS.ProcessEnv, deps: Deps, out: (s: string) => void, cwd: string, now: Date): number {
+async function pr(rest: string[], env: NodeJS.ProcessEnv, deps: Deps, out: (s: string) => void, cwd: string, now: Date): Promise<number> {
   let range: string | undefined;
   let num: number | undefined;
   for (let i = 0; i < rest.length; i++) {
@@ -354,7 +379,7 @@ function pr(rest: string[], env: NodeJS.ProcessEnv, deps: Deps, out: (s: string)
   const runner = deps.run ?? defaultRun;
   let scanned;
   try {
-    scanned = runScan(cwd, now, range);
+    scanned = runScan(cwd, now, range, await feedSource(cwd, env, deps, now, out));
   } catch (e) {
     if (e instanceof ScanError && e.kind === "range") {
       out(PR_USAGE);
