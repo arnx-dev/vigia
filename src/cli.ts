@@ -334,11 +334,12 @@ async function feedSource(
 
 const PR_USAGE = "usage: vigia pr [--range A..B] [--pr N]";
 
-function prBody(findings: Finding[], existing: Finding[], arnx: ArnxCheck): string {
+/** The pull request comment. `arnx` is null where arnx is not run and no lock can be written (the App). */
+export function prBody(findings: Finding[], existing: Finding[], arnx: ArnxCheck | null): string {
   const item = (f: Finding) => {
     const e = f.entry;
     const left = f.daysLeft !== null ? ` (${f.daysLeft} days left)` : "";
-    return `- \`${f.site.file}:${f.site.line}\` ${e.vendor} ${e.date} ${e.kind}${left}: "${e.quote}" ${e.url} (\`${lockCommand(f)}\`)`;
+    return `- \`${f.site.file}:${f.site.line}\` ${e.vendor} ${e.date} ${e.kind}${left}: "${e.quote}" ${e.url}${arnx ? ` (\`${lockCommand(f)}\`)` : ""}`;
   };
   const lines = ["## vigia", ""];
   const failing = findings.filter((f) => f.failing);
@@ -348,7 +349,9 @@ function prBody(findings: Finding[], existing: Finding[], arnx: ArnxCheck): stri
   if (existing.length > 0) {
     lines.push(`<details><summary>${existing.length} already in the code</summary>`, "", ...existing.map(item), "", "</details>", "");
   }
-  if (arnx.result === "fail" || arnx.result === "tests-changed") {
+  if (!arnx) {
+    // nothing to add
+  } else if (arnx.result === "fail" || arnx.result === "tests-changed") {
     lines.push(`### arnx check: ${arnx.result}`, ...arnx.failed.map((t) => `- ${t.test_id}: ${t.message}`), "");
   } else if (arnx.result === "no-report" || arnx.result === "error") {
     lines.push(`arnx check: ${arnx.result}${arnx.message ? `: ${arnx.message}` : ""}`, "");

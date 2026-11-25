@@ -1,11 +1,14 @@
 import { defaultRun, type Runner } from "./run.js";
 import type { Finding } from "./types.js";
 
-function body(group: Finding[]): string {
+function body(group: Finding[], mentions: Map<string, string>, lock: boolean): string {
   const e = group[0].entry;
   const lines = [`${e.vendor} ${e.date} ${e.kind}: "${e.quote}"`, e.url, ""];
-  for (const f of group) lines.push(`- ${f.site.file}:${f.site.line}`);
-  lines.push("", `Fix, then: \`vigia lock ${e.id}\``);
+  for (const f of group) {
+    const who = mentions.get(f.id);
+    lines.push(`- ${f.site.file}:${f.site.line}${who ? ` (@${who})` : ""}`);
+  }
+  if (lock) lines.push("", `Fix, then: \`vigia lock ${e.id}\``);
   return lines.join("\n");
 }
 
@@ -23,7 +26,11 @@ export function syncIssues(
   run: Runner = defaultRun,
   cwd = ".",
   source: NodeJS.ProcessEnv = process.env,
+  /** finding id -> GitHub login of whoever last changed the line; shown as a mention */
+  mentions: Map<string, string> = new Map(),
 ): void {
+  // The App cannot write a lock into the repository, so it does not suggest one.
+  const text = (group: Finding[]) => body(group, mentions, source.VIGIA_APP !== "1");
   const groups = new Map<string, Finding[]>();
   for (const f of findings) {
     if (!f.failing) continue;
@@ -55,7 +62,7 @@ export function syncIssues(
     const e = group[0].entry;
     const existing = open.find((i) => i.title.includes(`[${id}]`));
     const r = existing
-      ? run("gh", ["issue", "edit", String(existing.number), "--body", body(group)], cwd, undefined, env)
+      ? run("gh", ["issue", "edit", String(existing.number), "--body", text(group)], cwd, undefined, env)
       : run(
           "gh",
           [
@@ -66,7 +73,7 @@ export function syncIssues(
             "--label",
             "vigia",
             "--body",
-            body(group),
+            text(group),
           ],
           cwd,
           undefined,
@@ -85,6 +92,7 @@ export function prComment(
   source: NodeJS.ProcessEnv = process.env,
 ): void {
   const env = ghEnv(source);
+  const bot = source.VIGIA_BOT_LOGIN || "github-actions[bot]";
   const text2 = `${MARKER}\n${text}`;
   const found = run(
     "gh",
@@ -94,7 +102,7 @@ export function prComment(
       `repos/{owner}/{repo}/issues/${pr}/comments`,
       "--jq",
       // Only our own bot's comment: anyone can paste the marker.
-      `.[] | select((.body | startswith("${MARKER}")) and .user.login == "github-actions[bot]") | .id`,
+      `.[] | select((.body | startswith("${MARKER}")) and .user.login == ${JSON.stringify(bot)}) | .id`,
     ],
     cwd,
     undefined,
