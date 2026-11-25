@@ -1,4 +1,5 @@
 import { defaultRun, type Runner } from "./run.js";
+import { codePath } from "./render.js";
 import type { Finding } from "./types.js";
 
 function body(group: Finding[], mentions: Map<string, string>, lock: boolean): string {
@@ -6,7 +7,7 @@ function body(group: Finding[], mentions: Map<string, string>, lock: boolean): s
   const lines = [`${e.vendor} ${e.date} ${e.kind}: "${e.quote}"`, e.url, ""];
   for (const f of group) {
     const who = mentions.get(f.id);
-    lines.push(`- ${f.site.file}:${f.site.line}${who ? ` (@${who})` : ""}`);
+    lines.push(`- ${codePath(f.site.file, f.site.line)}${who ? ` (@${who})` : ""}`);
   }
   if (lock) lines.push("", `Fix, then: \`vigia lock ${e.id}\``);
   return lines.join("\n");

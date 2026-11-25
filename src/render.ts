@@ -1,5 +1,17 @@
 import type { ChangeEntry, Finding } from "./types.js";
 
+/** `file:line` as a code span. The name comes from the repository, so it cannot end the span or start a line. */
+export function codePath(file: string, line: number): string {
+  // eslint-disable-next-line no-control-regex
+  return "`" + `${file}:${line}`.replace(/[`\u0000-\u001f\u007f]/g, "?") + "`";
+}
+
+/** Text taken from the code, made safe to show in markdown: no code span, no line break, no mention. */
+export function plain(text: string): string {
+  // eslint-disable-next-line no-control-regex
+  return text.replace(/[`\u0000-\u001f\u007f]/g, "?").replace(/@/g, "@\u200b");
+}
+
 /** The lock command for a finding: a version pin is locked with --version. */
 export function lockCommand(f: Finding): string {
   return `vigia lock ${f.entry.id}${f.site.via === "version" ? " --version" : ""}`;

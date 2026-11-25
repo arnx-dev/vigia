@@ -11,9 +11,9 @@ import { due, prune, readSent, record, writeSent } from "./sent.js";
 import { cachedEntries } from "./extract.js";
 import { realFirecrawl, type FirecrawlLike } from "./firecrawl.js";
 import { writeLock } from "./lock.js";
-import { cacheDir, feedUrl, fetchFeed } from "./feed.js";
+import { cacheDir, FeedUnavailable, feedUrl, fetchFeed } from "./feed.js";
 import { runScan, loadVendors, ScanError, type ScanSource } from "./scan.js";
-import { lockCommand, renderJson, renderText } from "./render.js";
+import { codePath, lockCommand, plain, renderJson, renderText } from "./render.js";
 import { reportCommand } from "./report.js";
 import { readStore, writeStore } from "./store.js";
 import type { Finding, Vendor } from "./types.js";
@@ -110,7 +110,9 @@ async function run(argv: string[], env: NodeJS.ProcessEnv, deps: Deps, out: (s: 
       out("usage: vigia issues");
       return 2;
     }
-    const { findings } = runScan(cwd, now, undefined, await feedSource(cwd, env, deps, now, out));
+    const src = await feedOrSkip(cwd, env, deps, now, out);
+    if (src === SKIP) return 0;
+    const { findings } = runScan(cwd, now, undefined, src);
     syncIssues(findings, deps.run ?? defaultRun, cwd, env);
     return 0;
   }
@@ -155,7 +157,9 @@ async function run(argv: string[], env: NodeJS.ProcessEnv, deps: Deps, out: (s: 
       out("RESEND_API_KEY is not set");
       return 2;
     }
-    const failing = runScan(cwd, now, undefined, await feedSource(cwd, env, deps, now, out)).findings.filter((f) => f.failing);
+    const src = await feedOrSkip(cwd, env, deps, now, out);
+    if (src === SKIP) return 0;
+    const failing = runScan(cwd, now, undefined, src).findings.filter((f) => f.failing);
     const sent = readSent(cwd);
     if (prune(sent, failing)) writeSent(cwd, sent);
     if (failing.length === 0) {
@@ -343,11 +347,34 @@ async function feedSource(
 ): Promise<ScanSource | undefined> {
   const own = join(cwd, ".vigia", "changes");
   if (existsSync(own) && readdirSync(own).some((f) => f.endsWith(".json"))) return undefined;
+  if (env.VIGIA_FEED_URL === "off") return undefined;
   const dir = cacheDir(env);
   const r = await fetchFeed(feedUrl(env), dir, now, deps.fetch ?? fetch);
   if (r.fromCache) note(`changes last updated ${r.ageHours} hours ago (feed unreachable)`);
   if (r.feed.stale) note(`note: ${r.feed.stale}`);
   return { storeRoot: dir, builtinOnly: false };
+}
+
+const SKIP = Symbol("skip");
+
+/**
+ * For the commands that run unattended (pr, issues, email): when the feed is down and nothing is saved,
+ * say that nothing was checked and let the run pass, so our outage does not fail a user's pull request.
+ */
+async function feedOrSkip(
+  cwd: string,
+  env: NodeJS.ProcessEnv,
+  deps: Deps,
+  now: Date,
+  out: (s: string) => void,
+): Promise<ScanSource | undefined | typeof SKIP> {
+  try {
+    return await feedSource(cwd, env, deps, now, out);
+  } catch (e) {
+    if (!(e instanceof FeedUnavailable)) throw e;
+    out("vigia: the feed cannot be reached and there is no saved copy: nothing was checked");
+    return SKIP;
+  }
 }
 
 const PR_USAGE = "usage: vigia pr [--range A..B] [--pr N]";
@@ -357,13 +384,13 @@ export function prBody(findings: Finding[], existing: Finding[], arnx: ArnxCheck
   const item = (f: Finding) => {
     const e = f.entry;
     const left = f.daysLeft !== null ? ` (${f.daysLeft} days left)` : "";
-    return `- \`${f.site.file}:${f.site.line}\` ${e.vendor} ${e.date} ${e.kind}${left}: "${e.quote}" ${e.url}${arnx ? ` (\`${lockCommand(f)}\`)` : ""}`;
+    return `- ${codePath(f.site.file, f.site.line)} ${e.vendor} ${e.date} ${e.kind}${left}: "${e.quote}" ${e.url}${arnx ? ` (\`${lockCommand(f)}\`)` : ""}`;
   };
   const lines = ["## vigia", ""];
   const failing = findings.filter((f) => f.failing);
   const heads = findings.filter((f) => !f.failing);
   if (failing.length > 0) lines.push("### New in this PR", ...failing.map(item), "");
-  if (heads.length > 0) lines.push("### New (heads-up)", ...heads.map((f) => `${item(f)} — ${f.reason}`), "");
+  if (heads.length > 0) lines.push("### New (heads-up)", ...heads.map((f) => `${item(f)} — ${plain(f.reason)}`), "");
   if (existing.length > 0) {
     lines.push(`<details><summary>${existing.length} already in the code</summary>`, "", ...existing.map(item), "", "</details>", "");
   }
@@ -398,9 +425,11 @@ async function pr(rest: string[], env: NodeJS.ProcessEnv, deps: Deps, out: (s: s
     }
   }
   const runner = deps.run ?? defaultRun;
+  const src = await feedOrSkip(cwd, env, deps, now, out);
+  if (src === SKIP) return 0;
   let scanned;
   try {
-    scanned = runScan(cwd, now, range, await feedSource(cwd, env, deps, now, out));
+    scanned = runScan(cwd, now, range, src);
   } catch (e) {
     if (e instanceof ScanError && e.kind === "range") {
       out(PR_USAGE);

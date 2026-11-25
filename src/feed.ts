@@ -14,6 +14,12 @@ export interface Feed {
   vendors: Record<string, ChangeEntry[]>;
 }
 
+export class FeedUnavailable extends Error {
+  constructor() {
+    super("feed unreachable and no saved copy");
+  }
+}
+
 export const FEED_URL = "https://vigia.arnx.dev/changes.json";
 const SAVED = "changes.json";
 
@@ -85,7 +91,10 @@ export async function fetchFeed(
     const res = await get(url, { signal: AbortSignal.timeout(10_000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
-    feed = parseFeed(text);
+    const got = parseFeed(text);
+    // A feed with no change at all means the server lost its data: "no findings" from it would be false.
+    if (Object.values(got.vendors).every((v) => v.length === 0)) throw new Error("empty feed");
+    feed = got;
     mkdirSync(dir, { recursive: true });
     writeFileSync(saved, text);
   } catch {
@@ -96,7 +105,7 @@ export async function fetchFeed(
     }
     fromCache = true;
   }
-  if (!feed) throw new Error("feed unreachable and no saved copy");
+  if (!feed) throw new FeedUnavailable();
   writeFeedStores(feed, dir);
   const ageHours = Math.max(0, Math.round((now.getTime() - Date.parse(feed.updated)) / 3_600_000));
   return { feed, fromCache, ageHours };

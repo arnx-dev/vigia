@@ -106,7 +106,7 @@ describe("repository job", () => {
     await runJob(repoJob, w.deps);
     expect(created(w)).toHaveLength(1);
     const body = created(w)[0][created(w)[0].indexOf("--body") + 1];
-    expect(body).toMatch(/- src\/pay\.ts:\d+ \(@octocat\)/);
+    expect(body).toMatch(/- `src\/pay\.ts:\d+` \(@octocat\)/);
     expect(body).not.toContain("vigia lock");
   });
 

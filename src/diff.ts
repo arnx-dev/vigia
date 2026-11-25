@@ -32,7 +32,8 @@ function filePath(rest: string): string {
 export function addedLines(root: string, range: string): Map<string, Set<number>> {
   const text = execFileSync(
     "git",
-    ["-c", "core.quotepath=false", "diff", "-U0", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", "--relative", range, "--"],
+    ["-c", "core.quotepath=false", // --text and --no-textconv: a .gitattributes line or a NUL byte in the checked-out tree must not hide added lines
+      "diff", "-U0", "--no-color", "--no-ext-diff", "--text", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/", "--relative", range, "--"],
     { cwd: root, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] },
   );
   const out = new Map<string, Set<number>>();
