@@ -78,6 +78,10 @@ The workflow uses `arnx-dev/vigia@main` (pin a tag or SHA once released).
 
   `vigia pr` runs `arnx check` too.
 
+- **Without the feed.** Set `VIGIA_FEED_URL=off` and vigia uses only the project's own `.vigia/changes`.
+  When the feed cannot be reached, plain `vigia` uses its last copy and says how old it is; with no copy it exits 2.
+  The unattended commands (`pr`, `issues`, `email`) then say that nothing was checked and let the run pass.
+
 - **A report page.** `vigia report --out site/index.html`; a workflow with `command: report` publishes it to GitHub Pages (see the vigia-demo repository).
 
 ## Run your own watch
@@ -117,5 +121,7 @@ An old pinned version (`apiVersion: "2024-06-20"`) shows as a heads-up, never a 
 - Catalogued vendors only (`vendors/`): Stripe, AbacatePay, Resend, Firecrawl, WorkOS, Devin API. For Stripe only entries its changelog marks as breaking are read.
 - A client passed around as a function argument or through a context object is not followed.
 - The App skips repositories over 200 MB and gives each check 120 seconds.
+- Directories named `node_modules` or `dist` are not read, at any depth.
+- The App cannot check a repository whose base or default branch name has characters other than letters, digits and `_ . / -`.
 - The App ignores a repository's own `.vigia/changes` and `.vigia/vendors`, and reads `.vigia/config.yaml` from the default branch only.
 - Locks run under vitest or jest (with neither, `node:test`), and read source text.
