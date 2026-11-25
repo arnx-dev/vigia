@@ -90,6 +90,8 @@ export function prComment(
   run: Runner = defaultRun,
   cwd = ".",
   source: NodeJS.ProcessEnv = process.env,
+  /** false: only update a comment vigia already wrote; write no new one */
+  create = true,
 ): void {
   const env = ghEnv(source);
   const bot = source.VIGIA_BOT_LOGIN || "github-actions[bot]";
@@ -112,7 +114,7 @@ export function prComment(
   const patched = id
     ? run("gh", ["api", "-X", "PATCH", `repos/{owner}/{repo}/issues/comments/${id}`, "-F", "body=@-"], cwd, text2, env)
     : null;
-  if (patched?.code === 0) return;
+  if (patched?.code === 0 || !create) return;
   const r = run("gh", ["pr", "comment", String(pr), "--body-file", "-"], cwd, text2, env);
   if (r.code !== 0) throw new Error(r.stderr.trim() || "gh failed");
 }

@@ -242,12 +242,11 @@ export async function runJob(j: Job, deps: JobDeps): Promise<Finding[]> {
       const { findings, existing } = runScan(dir, deps.now, `origin/${j.base}...HEAD`, src);
       const body = prBody(findings, existing, null);
       const failing = findings.filter((f) => f.failing);
-      if (findings.length > 0 || existing.length > 0) {
-        try {
-          prComment(body, j.number, run, dir, ghEnv);
-        } catch (e) {
-          log(`could not comment: ${e instanceof Error ? e.message : String(e)}`);
-        }
+      try {
+        // With nothing to say, only an earlier vigia comment is brought up to date.
+        prComment(body, j.number, run, dir, ghEnv, findings.length > 0 || existing.length > 0);
+      } catch (e) {
+        log(`could not comment: ${e instanceof Error ? e.message : String(e)}`);
       }
       const n = failing.length;
       await api.createCheck(j.repo, head, {

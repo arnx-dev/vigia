@@ -49,7 +49,7 @@ interface World {
   all: () => string;
 }
 
-function world(gitBase: string, o: { sizeKb?: number; config?: string; login?: string | null } = {}): World {
+function world(gitBase: string, o: { sizeKb?: number; config?: string; login?: string | null; commentId?: string } = {}): World {
   const gh: string[][] = [];
   const cmds: string[] = [];
   const checks: World["checks"] = [];
@@ -60,7 +60,8 @@ function world(gitBase: string, o: { sizeKb?: number; config?: string; login?: s
     gh.push([...args, ...(input ? [input] : [])]);
     expect(env?.GH_TOKEN).toBe(TOKEN);
     expect(env?.GH_REPO).toBe("o/r");
-    return { code: 0, stdout: args[0] === "issue" && args[1] === "list" ? "[]" : "", stderr: "" };
+    const listsComments = args[0] === "api" && args.includes("--paginate");
+    return { code: 0, stdout: args[0] === "issue" && args[1] === "list" ? "[]" : listsComments ? (o.commentId ?? "") : "", stderr: "" };
   };
   const fetchFn = (async (url: string, init?: RequestInit) => {
     const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status });
@@ -194,6 +195,20 @@ describe("pull request job", () => {
     const w = world(r.base);
     await runJob(pullJob(p), w.deps);
     expect(w.checks).toEqual([{ sha: p.head, conclusion: "success", title: "no affected calls added" }]);
+  });
+
+  it("leaves no comment when there is nothing to say, but updates one it wrote earlier", async () => {
+    const r = remote(false);
+    const p = r.pull((dir) => writeFileSync(join(dir, "README.md"), "hi\n"));
+    const quiet = world(r.base);
+    await runJob(pullJob(p), quiet.deps);
+    expect(quiet.gh.some((a) => a[0] === "pr" || a.includes("PATCH"))).toBe(false);
+    const earlier = world(r.base, { commentId: "123" });
+    await runJob(pullJob(p), earlier.deps);
+    const patch = earlier.gh.find((a) => a.includes("PATCH"))!;
+    expect(patch.join(" ")).toContain("issues/comments/123");
+    expect(patch.at(-1)).toContain("No affected call sites.");
+    expect(earlier.checks[0].conclusion).toBe("success");
   });
 
   it("cannot switch itself off by editing the config in the pull request", async () => {
