@@ -26,20 +26,33 @@ export const ghHeaders = (auth: string): Record<string, string> => ({
   "user-agent": "vigia",
 });
 
-const tokens = new Map<number, { token: string; until: number }>();
+const tokens = new Map<string, { token: string; until: number }>();
 export const clearTokens = (): void => tokens.clear();
 
-/** A token for one installation, reused until five minutes before it expires. */
-export async function installationToken(inst: number, s: Settings, now: Date, post: typeof fetch = fetch): Promise<string> {
-  const have = tokens.get(inst);
+/**
+ * A token for one installation, reused until five minutes before it expires.
+ * With `repo` (the name without the owner) it works on that repository only, with the permissions a job needs.
+ */
+export async function installationToken(inst: number, s: Settings, now: Date, post: typeof fetch = fetch, repo?: string): Promise<string> {
+  const key = `${inst}:${repo ?? "*"}`;
+  const have = tokens.get(key);
   if (have && now.getTime() < have.until) return have.token;
   const res = await post(`${API}/app/installations/${inst}/access_tokens`, {
     method: "POST",
-    headers: ghHeaders(appJwt(s.appId, s.privateKey, now)),
+    headers: { ...ghHeaders(appJwt(s.appId, s.privateKey, now)), "content-type": "application/json" },
+    signal: AbortSignal.timeout(20_000),
+    ...(repo === undefined
+      ? {}
+      : {
+          body: JSON.stringify({
+            repositories: [repo],
+            permissions: { contents: "read", metadata: "read", issues: "write", pull_requests: "write", checks: "write" },
+          }),
+        }),
   });
   if (!res.ok) throw new Error(`installation token: HTTP ${res.status}`);
   const body = (await res.json()) as { token?: unknown; expires_at?: unknown };
   if (typeof body.token !== "string" || typeof body.expires_at !== "string") throw new Error("installation token: unreadable answer");
-  tokens.set(inst, { token: body.token, until: Date.parse(body.expires_at) - 300_000 });
+  tokens.set(key, { token: body.token, until: Date.parse(body.expires_at) - 300_000 });
   return body.token;
 }

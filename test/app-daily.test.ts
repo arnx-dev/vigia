@@ -9,7 +9,8 @@ import { loadBuiltinCatalog } from "../src/catalog.js";
 import { parseFeed } from "../src/feed.js";
 import type { ScrapeDoc } from "../src/firecrawl.js";
 import { FakeFirecrawl } from "./fakes/firecrawl.js";
-import { settings } from "./helpers.js";
+import { writeStore } from "../src/store.js";
+import { entry, settings } from "./helpers.js";
 
 const NOW = new Date("2026-11-25T09:00:00Z");
 const fx = (n: string) => readFileSync(join(import.meta.dirname, "fixtures", n), "utf8");
@@ -34,7 +35,7 @@ const gh = (async (url: string) => {
 function onlyAbacateDue(dataDir: string) {
   const last: Record<string, string> = {};
   for (const v of loadBuiltinCatalog()) if (v.id !== "abacatepay") last[v.id] = NOW.toISOString();
-  writeWatchState(dataDir, { last });
+  writeWatchState(dataDir, { last, spent: 0 });
 }
 
 async function run(over: Parameters<typeof settings>[0], fc: FakeFirecrawl | null, prep = onlyAbacateDue) {
@@ -88,7 +89,11 @@ describe("daily run", () => {
   });
 
   it("stops at the credit cap, says so, and watches that vendor again next time", async () => {
-    const { r, s } = await run({ creditCap: 1 }, new FakeFirecrawl({ [PAGE]: doc("new") }));
+    // Something is already stored, as on a seeded server; with nothing stored the feed says that instead.
+    const { r, s } = await run({ creditCap: 1 }, new FakeFirecrawl({ [PAGE]: doc("new") }), (d) => {
+      onlyAbacateDue(d);
+      writeStore(d, { schema_version: 1, vendor: "stripe", pages: {}, entries: [{ ...entry, vendor: "stripe" }] });
+    });
     expect(r.credits).toBe(1);
     expect(r.feed.stale).toBe("credit cap reached");
     expect(readWatchState(s.dataDir).last.abacatepay).toBeUndefined();

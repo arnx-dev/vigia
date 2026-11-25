@@ -24,6 +24,8 @@ RestrictSUIDSGID=true
 LockPersonality=true
 ReadWritePaths=/var/lib/vigia
 MemoryMax=1G
+# A job process killed for memory must not stop the server with it.
+OOMPolicy=continue
 TasksMax=128
 
 [Install]

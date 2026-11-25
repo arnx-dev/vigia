@@ -11,9 +11,6 @@ import { forgetRepo, mailRepo } from "./mail.js";
 import { createServer } from "./server.js";
 import { readSettings } from "./settings.js";
 import { spawnJob } from "./spawn.js";
-import { github } from "./gh.js";
-import { installationToken } from "./auth.js";
-import { parseConfig, type Config } from "../config.js";
 import { sendEmail } from "../email.js";
 
 const s = readSettings(process.env);
@@ -30,30 +27,26 @@ async function work(j: Job): Promise<void> {
     return;
   }
   const now = new Date();
-  const { findings } = await spawnJob(j, {
+  const { findings, email } = await spawnJob(j, {
     s,
     fetch,
     now,
     tmp,
     log,
-    child: (input, env, seconds) => runChild(process.execPath, [JOB], input, env, seconds),
+    child: (input, env, seconds) => runChild(process.execPath, [`--max-old-space-size=${s.jobMemoryMb}`, JOB], input, env, seconds),
   });
-  if (j.kind !== "repo" || !s.mailOn || !s.resendKey || findings.length === 0) return;
-  // Mail goes only to an address the repository's default branch sets in its config.
-  const api = github(await installationToken(j.inst, s, now, fetch), fetch);
-  let config: Config | null = null;
-  try {
-    const text = await api.fileText(j.repo, ".vigia/config.yaml", (await api.repoInfo(j.repo)).defaultBranch);
-    config = text === null ? null : parseConfig(text);
-  } catch {
-    config = null;
-  }
+  if (j.kind !== "repo" || !s.mailOn || !s.resendKey || !email || findings.length === 0) return;
+  // Mail goes only to the address the repository's default branch names in its config (read by the job process).
   const key = s.resendKey;
-  const sent = await mailRepo(j.repo, findings, config, { s, now, send: (m) => sendEmail(key, m) });
+  const sent = await mailRepo(j.repo, findings, { email }, { s, now, send: (m) => sendEmail(key, m) });
   if (sent > 0) log(`${j.repo}: ${sent} mail sent`);
 }
 
-const queue = new Queue(work, (j, e) => log(`${j.repo}: job failed: ${e instanceof Error ? e.message : String(e)}`));
+const queue = new Queue(work, (j, e) => log(`${j.repo}: job failed: ${e instanceof Error ? e.message : String(e)}`), {
+  max: s.maxWaiting,
+  perInst: s.maxWaitingPerInstall,
+  onDrop: (j) => log(`${j.repo}: dropped, the queue is full`),
+});
 publishFeed(s.dataDir, s.watchOn && s.firecrawlKey ? null : "watch is off", new Date());
 const feedText = () => readFileSync(join(s.dataDir, "changes.json"), "utf8");
 
@@ -65,6 +58,10 @@ const stop = startDaily(
   s.watchHour,
   (e) => log(`daily: failed: ${e instanceof Error ? e.message : String(e)}`),
 );
+
+// One bad request or job must not take the server down.
+process.on("uncaughtException", (e) => log(`error: ${e instanceof Error ? e.message : String(e)}`));
+process.on("unhandledRejection", (e) => log(`error: ${e instanceof Error ? e.message : String(e)}`));
 
 for (const sig of ["SIGTERM", "SIGINT"] as const) {
   process.on(sig, () => {

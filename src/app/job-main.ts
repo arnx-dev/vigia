@@ -7,7 +7,7 @@ import { runJob, type Job, type JobSettings } from "./jobs.js";
 let text = "";
 for await (const chunk of process.stdin) text += chunk;
 const { job, token, s } = JSON.parse(text) as { job: Job; token: string; s: JobSettings };
-const findings = await runJob(job, {
+const result = await runJob(job, {
   s,
   token,
   run: defaultRun,
@@ -16,4 +16,4 @@ const findings = await runJob(job, {
   tmp: process.env.VIGIA_JOB_TMP || tmpdir(),
   log: (line) => process.stdout.write(line + "\n"),
 });
-process.stdout.write(`RESULT ${JSON.stringify({ findings })}\n`);
+process.stdout.write(`RESULT ${JSON.stringify(result)}\n`);

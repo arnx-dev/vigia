@@ -25,12 +25,29 @@ export class Queue {
   constructor(
     private readonly work: (j: Job) => Promise<void>,
     private readonly onError: (j: Job, e: unknown) => void = () => {},
+    /** At most `max` jobs wait, and `perInst` of them for one installation; more are dropped. */
+    private readonly limits: { max: number; perInst: number; onDrop?: (j: Job) => void } = { max: Infinity, perInst: Infinity },
   ) {}
 
-  push(j: Job): void {
+  /** False when the job was dropped because the queue is full. A forget job is always taken. */
+  push(j: Job): boolean {
     this.waiting = this.waiting.filter((w) => key(w) !== key(j));
+    if (j.kind !== "forget") {
+      const mine = this.waiting.filter((w) => w.kind !== "forget" && w.inst === j.inst).length;
+      if (this.waiting.length >= this.limits.max || mine >= this.limits.perInst) {
+        this.limits.onDrop?.(j);
+        return false;
+      }
+    }
     this.waiting.push(j);
     if (!this.running) void this.pump();
+    return true;
+  }
+
+  /** Someone waits on a pull request; a repository scan can wait. */
+  private next(): Job | undefined {
+    const i = this.waiting.findIndex((w) => w.kind === "pull");
+    return this.waiting.splice(i === -1 ? 0 : i, 1)[0];
   }
 
   /** Resolves when nothing is running or waiting. */
@@ -44,7 +61,7 @@ export class Queue {
 
   private async pump(): Promise<void> {
     this.running = true;
-    for (let j = this.waiting.shift(); j; j = this.waiting.shift()) {
+    for (let j = this.next(); j; j = this.next()) {
       try {
         await this.work(j);
       } catch (e) {
@@ -190,8 +207,20 @@ async function mentions(api: GitHub, repo: string, sha: string, findings: Findin
 }
 
 /** Clones, scans and reports one job. Never throws: a failure becomes a log line and, for a pull request, a neutral check. */
-export async function runJob(j: Job, deps: JobDeps): Promise<Finding[]> {
-  if (j.kind === "forget") return [];
+export async function runJob(j: Job, deps: JobDeps): Promise<JobResult> {
+  const r = await run1(j, deps);
+  return { findings: r.findings, email: r.email };
+}
+
+/** What a job hands back: the failing findings, and the address the default branch's config names for mail. */
+export interface JobResult {
+  findings: Finding[];
+  email: string | null;
+}
+
+async function run1(j: Job, deps: JobDeps): Promise<JobResult> {
+  const none: JobResult = { findings: [], email: null };
+  if (j.kind === "forget") return none;
   const { s, token, run } = deps;
   const where = j.kind === "pull" ? `${j.repo}#${j.number}` : j.repo;
   const log = (m: string) => deps.log(`${where}: ${m}`.replaceAll(token, "***"));
@@ -215,7 +244,7 @@ export async function runJob(j: Job, deps: JobDeps): Promise<Finding[]> {
     if (info.sizeKb > s.maxRepoKb) {
       log(`skipped, ${info.sizeKb} KB is over the cap`);
       await neutral("too large to check");
-      return [];
+      return none;
     }
     if (!BRANCH.test(info.defaultBranch)) throw new Error("unexpected default branch name");
     const config = await repoConfig(api, j.repo, info.defaultBranch);
@@ -255,17 +284,17 @@ export async function runJob(j: Job, deps: JobDeps): Promise<Finding[]> {
         summary: body,
       });
       log(`${n} affected calls added`);
-      return failing;
+      return { findings: failing, email: null };
     }
 
     const failing = runScan(dir, deps.now, undefined, src).findings.filter((f) => f.failing);
     if (failing.length > 0) syncIssues(failing, run, dir, ghEnv, await mentions(api, j.repo, head, failing));
     log(`${failing.length} affected calls`);
-    return failing;
+    return { findings: failing, email: typeof config?.email === "string" ? config.email : null };
   } catch (e) {
     log(`failed: ${e instanceof Error ? e.message : String(e)}`);
     await neutral("vigia could not check this pull request");
-    return [];
+    return none;
   } finally {
     if (work) rmSync(work, { recursive: true, force: true });
   }

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { ChangeEntry } from "./types.js";
 
@@ -9,6 +9,14 @@ export interface Store {
   vendor: string;
   pages: Record<string, { status: PageStatus; checked: string }>;
   entries: ChangeEntry[];
+}
+
+/** Writes a file whole: a reader never sees half of it, and a crash never leaves half of it. */
+export function writeAtomic(file: string, text: string): void {
+  mkdirSync(dirname(file), { recursive: true });
+  const part = `${file}.${process.pid}.tmp`;
+  writeFileSync(part, text);
+  renameSync(part, file);
 }
 
 export function storePath(root: string, vendor: string): string {
@@ -65,7 +73,6 @@ export function writeStore(root: string, store: Store): boolean {
     JSON.stringify({ schema_version: 1, vendor: store.vendor, pages, entries }, null, 2) + "\n";
   const file = storePath(root, store.vendor);
   if (existsSync(file) && readFileSync(file, "utf8") === text) return false;
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, text);
+  writeAtomic(file, text);
   return true;
 }

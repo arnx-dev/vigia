@@ -98,7 +98,13 @@ export function createServer(s: Settings, push: (j: Job) => void, feedText: () =
 
     if (req.method === "GET" || req.method === "HEAD") {
       if (path === "/changes.json") {
-        return send(200, feedText(), "application/json", { "cache-control": "max-age=300", "access-control-allow-origin": "*" });
+        let text: string;
+        try {
+          text = feedText();
+        } catch {
+          return send(503, "the feed is not ready");
+        }
+        return send(200, text, "application/json", { "cache-control": "max-age=300", "access-control-allow-origin": "*" });
       }
       if (path === "/healthz") return send(200, "ok");
       if (path === "/") return send(200, page(s.installUrl), "text/html; charset=utf-8");

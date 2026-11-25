@@ -21,7 +21,17 @@ export interface Settings {
   watchHour: number;
   maxRepoKb: number;
   jobSeconds: number;
+  /** Mails a day to one repository, and to one address. */
   mailPerDay: number;
+  /** Mails a day from the whole server. */
+  mailTotalPerDay: number;
+  /** Memory limit of one job process, in MB. */
+  jobMemoryMb: number;
+  /** Jobs that may wait; more are dropped. */
+  maxWaiting: number;
+  maxWaitingPerInstall: number;
+  /** Firecrawl credits the watch may spend in total (0 = no total). Counted in watch-state.json. */
+  creditTotal: number;
   installUrl: string;
 }
 
@@ -59,6 +69,11 @@ export function readSettings(env: NodeJS.ProcessEnv): Settings {
     maxRepoKb: num(env, "VIGIA_MAX_REPO_KB", 204800),
     jobSeconds: num(env, "VIGIA_JOB_SECONDS", 120),
     mailPerDay: num(env, "VIGIA_MAIL_PER_DAY", 3),
+    mailTotalPerDay: num(env, "VIGIA_MAIL_TOTAL_PER_DAY", 50),
+    jobMemoryMb: num(env, "VIGIA_JOB_MEMORY_MB", 512),
+    maxWaiting: num(env, "VIGIA_MAX_WAITING", 500),
+    maxWaitingPerInstall: num(env, "VIGIA_MAX_WAITING_PER_INSTALL", 50),
+    creditTotal: num(env, "VIGIA_CREDIT_TOTAL", 150),
     installUrl: env.VIGIA_INSTALL_URL || "https://github.com/apps/vigia-watch",
   };
 }

@@ -6,6 +6,7 @@ export interface Check {
   summary: string;
 }
 
+const MAX_FILE = 64 * 1024;
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 /** `owner/name` as GitHub writes it, and nothing that could change a URL or a command line. */
 export const isRepoName = (v: unknown): v is string => typeof v === "string" && REPO.test(v) && !v.includes("..");
@@ -46,7 +47,10 @@ export function github(auth: string, call: typeof fetch = fetch) {
     /** A file's text at a ref, or null when it is not there. */
     async fileText(repo: string, path: string, ref: string): Promise<string | null> {
       const res = await get(`/repos/${repo}/contents/${path}?ref=${encodeURIComponent(ref)}`, "application/vnd.github.raw+json");
-      return res.ok ? await res.text() : null;
+      // A config is a few lines: anything large is not read.
+      if (!res.ok || Number(res.headers.get("content-length") ?? 0) > MAX_FILE) return null;
+      const text = await res.text();
+      return text.length > MAX_FILE ? null : text;
     },
 
     async createCheck(repo: string, sha: string, c: Check): Promise<void> {
