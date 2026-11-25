@@ -4,11 +4,16 @@
   "description": "Watches vendor API docs and finds code call sites affected by deprecations",
   "license": "Apache-2.0",
   "type": "module",
-  "bin": { "vigia": "dist/cli.js" },
-  "engines": { "node": ">=24" },
+  "bin": {
+    "vigia": "dist/cli.js"
+  },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "build": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "app": "node dist/app/main.js"
   },
   "dependencies": {
     "@arnx-dev/arnx": "0.1.7",

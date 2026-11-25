@@ -308,3 +308,33 @@ describe("child process", () => {
 });
 
 it("exists so the fixture is real", () => expect(existsSync(FIXTURE)).toBe(true));
+
+// From a signed webhook to a failing check, through the real server, queue and job code.
+import { createHmac } from "node:crypto";
+import type { AddressInfo } from "node:net";
+import { createServer } from "../src/app/server.js";
+import { settings } from "./helpers.js";
+
+describe("end to end", () => {
+  it("a signed pull request webhook ends in a comment and a failing check", async () => {
+    const r = remote(false);
+    const p = r.pull((dir) => cpSync(FIXTURE, join(dir, "src", "pay.ts")));
+    const w = world(r.base);
+    const q = new Queue(async (j) => void (await runJob(j, w.deps)));
+    const server = createServer(settings(), (j) => q.push(j), () => "{}");
+    await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
+    const body = JSON.stringify({
+      action: "opened", number: p.number, installation: { id: 7 }, repository: { full_name: "o/r" },
+      pull_request: { base: { ref: "main" }, head: { sha: p.head } },
+    });
+    const res = await globalThis.realFetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/webhook`, {
+      method: "POST", body,
+      headers: { "x-github-event": "pull_request", "x-hub-signature-256": "sha256=" + createHmac("sha256", "s3cret").update(body).digest("hex") },
+    });
+    expect(res.status).toBe(202);
+    await q.idle();
+    server.close();
+    expect(w.checks).toEqual([{ sha: p.head, conclusion: "failure", title: "1 affected call added" }]);
+    expect(w.gh.some((a) => a[0] === "pr" && a[1] === "comment")).toBe(true);
+  });
+});

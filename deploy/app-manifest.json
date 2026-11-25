@@ -1,0 +1,16 @@
+{
+  "name": "vigia-watch",
+  "url": "https://vigia.arnx.dev",
+  "description": "Tells you which lines of your code a vendor API change will break: an issue for each affected call, a check on every pull request.",
+  "hook_attributes": { "url": "https://vigia.arnx.dev/webhook", "active": true },
+  "redirect_url": "https://vigia.arnx.dev/",
+  "public": true,
+  "default_permissions": {
+    "contents": "read",
+    "metadata": "read",
+    "issues": "write",
+    "pull_requests": "write",
+    "checks": "write"
+  },
+  "default_events": ["pull_request"]
+}

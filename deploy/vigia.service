@@ -1,0 +1,30 @@
+[Unit]
+Description=vigia: GitHub App server, daily watch and feed
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=vigia
+Group=vigia
+WorkingDirectory=/opt/vigia
+EnvironmentFile=/etc/vigia/vigia.env
+ExecStart=/usr/bin/node dist/app/main.js
+Restart=on-failure
+RestartSec=5
+# The server reads repositories it does not own: give it as little of the machine as possible.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadWritePaths=/var/lib/vigia
+MemoryMax=1G
+TasksMax=128
+
+[Install]
+WantedBy=multi-user.target
