@@ -313,3 +313,35 @@ describe("kept pages", () => {
     expect(kept[0].entries.map((e) => e.id).sort()).toEqual(r[0].newEntries.map((e) => e.id).sort());
   });
 });
+
+describe("credit cap", () => {
+  it("stops before an extraction it cannot pay for; the next run reads it", async () => {
+    const fc = new FakeFirecrawl({ [S]: [index("new"), index("same")], [S1]: entryDoc });
+    const [r] = await watch(fc, [stripe], root, t(1), { creditCap: 3 });
+    expect(r.capped).toBe(true);
+    expect(r.credits).toBe(1);
+    expect(r.newEntries).toHaveLength(0);
+    const [again] = await watch(fc, [stripe], root, t(2));
+    expect(again.capped).toBeUndefined();
+    expect(again.newEntries).toHaveLength(1);
+  });
+
+  it("page mode: the page is read again on the next run", async () => {
+    const fc = new FakeFirecrawl({ [A]: [abDoc("new"), abDoc("same")] });
+    const [r] = await watch(fc, [abacate], root, t(1), { creditCap: 5 });
+    expect(r.capped).toBe(true);
+    expect(r.credits).toBe(1);
+    const [again] = await watch(fc, [abacate], root, t(2));
+    expect(again.newEntries.length).toBeGreaterThan(0);
+  });
+
+  it("counts across vendors and does not touch the ones it never reached", async () => {
+    const fc = new FakeFirecrawl({ [A]: abDoc("new"), [S]: index("new"), [S1]: entryDoc });
+    const rs = await watch(fc, [abacate, stripe], root, t(1), { creditCap: 6 });
+    expect(rs.map((r) => r.credits)).toEqual([6, 0]);
+    expect(rs[0].capped).toBeUndefined();
+    expect(rs[1]).toMatchObject({ vendor: "stripe", capped: true, pages: [] });
+    expect(fc.calls.map((c) => c.url)).not.toContain(S);
+    expect(existsSync(storePath(root, "stripe"))).toBe(false);
+  });
+});

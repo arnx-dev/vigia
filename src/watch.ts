@@ -8,6 +8,8 @@ export interface WatchResult {
   newEntries: ChangeEntry[];
   pages: { url: string; status: string; warning?: string; error?: string }[];
   credits: number; // watch scrape 1, extraction 5
+  /** The run's credit cap stopped work on this vendor; what was left waits for the next run. */
+  capped?: boolean;
 }
 
 export const MAX_EXTRACTS = 20;
@@ -36,12 +38,23 @@ export async function watch(
   vendors: Vendor[],
   root: string,
   now: Date,
-  opts: { maxExtracts?: number; since?: string /* YYYY-MM-DD: older dated links are skipped */ } = {},
+  opts: {
+    maxExtracts?: number;
+    since?: string /* YYYY-MM-DD: older dated links are skipped */;
+    creditCap?: number /* for the whole run, all vendors together */;
+  } = {},
 ): Promise<WatchResult[]> {
   const stamp = now.toISOString();
   const max = opts.maxExtracts ?? MAX_EXTRACTS;
   const results: WatchResult[] = [];
+  let spent = 0;
+  const affords = (n: number) => opts.creditCap === undefined || spent + n <= opts.creditCap;
   for (const vendor of vendors) {
+    if (!affords(1)) {
+      results.push({ vendor: vendor.id, newEntries: [], pages: [], credits: 0, capped: true });
+      continue;
+    }
+    let capped = false;
     const store = readStore(root, vendor.id);
     const known = new Set(store.entries.map((e) => e.id));
     const newEntries: ChangeEntry[] = [];
@@ -60,11 +73,16 @@ export async function watch(
       extracts++;
       const { entries, warning } = await extractEntries(fc, vendor, url, root);
       credits += 5;
+      spent += 5;
       if (warning) warn(page, warning);
       return entries;
     };
 
     for (const d of vendor.docs) {
+      if (!affords(1)) {
+        capped = true;
+        break;
+      }
       const page: WatchResult["pages"][number] = { url: d.url, status: "unknown" };
       pages.push(page);
       const fail = (url: string, err: unknown) => {
@@ -82,6 +100,7 @@ export async function watch(
         doc = await fc.scrape(d.url, watchOptions());
         logUsage(root, { url: d.url, kind: "watch", credits: 1 });
         credits += 1;
+        spent += 1;
       } catch (err) {
         fail(d.url, err);
         continue;
@@ -96,7 +115,8 @@ export async function watch(
       if (status === "removed" || status === "unknown") continue;
 
       if (d.mode === "page") {
-        if (extracts >= max) {
+        if (!affords(5)) capped = true;
+        if (extracts >= max || !affords(5)) {
           store.pages[d.url] = { status: "unknown", checked: stamp };
           page.warning = "extraction left for the next run";
           continue;
@@ -129,7 +149,9 @@ export async function watch(
             (!Object.hasOwn(store.pages, l) || store.pages[l].status === "unknown"),
         ),
       );
-      const batch = links.slice(0, Math.max(0, max - extracts));
+      const paidFor = opts.creditCap === undefined ? links.length : Math.max(0, Math.floor((opts.creditCap - spent) / 5));
+      if (paidFor < Math.min(links.length, Math.max(0, max - extracts))) capped = true;
+      const batch = links.slice(0, Math.max(0, Math.min(max - extracts, paidFor)));
       for (const link of batch) {
         try {
           const found = await extract(link, page);
@@ -145,7 +167,7 @@ export async function watch(
       if (links.length > batch.length) defer(links.length - batch.length);
     }
     writeStore(root, store);
-    results.push({ vendor: vendor.id, newEntries, pages, credits });
+    results.push({ vendor: vendor.id, newEntries, pages, credits, ...(capped ? { capped } : {}) });
   }
   return results;
 }
