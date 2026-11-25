@@ -79,6 +79,11 @@ function readDir(dir: string): Vendor[] {
   return out;
 }
 
+/** The vendors shipped with vigia; a project's own `.vigia/vendors` is not read. */
+export function loadBuiltinCatalog(): Vendor[] {
+  return readDir(BUILTIN_DIR).sort((a, b) => a.id.localeCompare(b.id));
+}
+
 export function loadCatalog(projectRoot: string): Vendor[] {
   const byId = new Map<string, Vendor>();
   for (const v of readDir(BUILTIN_DIR)) byId.set(v.id, v);

@@ -1,5 +1,5 @@
-import { loadCatalog } from "./catalog.js";
-import { loadConfig } from "./config.js";
+import { loadBuiltinCatalog, loadCatalog } from "./catalog.js";
+import { loadConfig, type Config } from "./config.js";
 import { addedLines } from "./diff.js";
 import { inventory } from "./inventory.js";
 import { match, needsAction } from "./match.js";
@@ -24,6 +24,16 @@ export interface VendorSet {
   unlisted: string[];
 }
 
+/** Where a scan takes its changes, catalogue and config from when they are not the project's own. */
+export interface ScanSource {
+  /** Directory that holds `.vigia/changes`. */
+  storeRoot: string;
+  /** Skip the project's `.vigia/vendors`. */
+  builtinOnly: boolean;
+  /** When the key is present, used instead of the project's config file (`null` = no config). */
+  config?: Config | null;
+}
+
 /** Catalogued vendors with at least one call, SDK use or version pin in the code. */
 export function detectVendors(cwd: string, catalog: Vendor[]): Vendor[] {
   const used = new Set(
@@ -35,11 +45,11 @@ export function detectVendors(cwd: string, catalog: Vendor[]): Vendor[] {
 }
 
 /** Vendors named in the config; with no config, the vendors the code calls. */
-export function loadVendors(cwd: string): VendorSet {
-  const config = loadConfig(cwd);
-  const catalog = loadCatalog(cwd);
+export function loadVendors(cwd: string, src?: ScanSource): VendorSet {
+  const config = src && "config" in src ? (src.config ?? null) : loadConfig(cwd);
+  const catalog = src?.builtinOnly ? loadBuiltinCatalog() : loadCatalog(cwd);
   const inCode = detectVendors(cwd, catalog);
-  if (!config) return { vendors: inCode, detected: true, unlisted: [] };
+  if (!config?.vendors) return { vendors: inCode, detected: true, unlisted: [] };
   const vendors = config.vendors.map((id) => {
     const v = catalog.find((c) => c.id === id);
     if (!v) throw new ScanError(`unknown vendor: ${id}`, "vendor");
@@ -54,8 +64,9 @@ export function runScan(
   cwd: string,
   now: Date,
   range?: string,
+  src?: ScanSource,
 ): { findings: Finding[]; existing: Finding[]; fyi: ChangeEntry[] } {
-  const { vendors } = loadVendors(cwd);
+  const { vendors } = loadVendors(cwd, src);
   if (vendors.length === 0) return { findings: [], existing: [], fyi: [] };
 
   let added: Map<string, Set<number>> | null = null;
@@ -68,7 +79,7 @@ export function runScan(
     }
   }
 
-  const entries = vendors.flatMap((v) => readStore(cwd, v.id).entries);
+  const entries = vendors.flatMap((v) => readStore(src?.storeRoot ?? cwd, v.id).entries);
   const reads = new Map<string, Set<string>>();
   for (const e of entries) {
     if (!needsAction(e)) continue;
