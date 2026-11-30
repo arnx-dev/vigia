@@ -3,6 +3,7 @@ import { verifySignature } from "./auth.js";
 import { isRepoName } from "./gh.js";
 import type { Job } from "./jobs.js";
 import type { Settings } from "./settings.js";
+import { page } from "./page.js";
 
 const MAX_BODY = 5 * 1024 * 1024;
 
@@ -40,19 +41,6 @@ export function jobsFor(event: string, payload: unknown): Job[] {
   }
   return [];
 }
-
-const page = (installUrl: string) => `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>vigia</title>
-<style>body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem}a.b{display:inline-block;padding:.6rem 1rem;border-radius:.4rem;background:#1f6feb;color:#fff;text-decoration:none}</style>
-</head><body>
-<h1>vigia</h1>
-<p>vigia reads vendor API changelogs every day and tells you which lines of your code a change will break.
-It opens an issue for each affected call and checks every pull request.</p>
-<p><a class="b" href="${installUrl.replace(/"/g, "&quot;")}">Install on GitHub</a></p>
-<p><a href="/changes.json">The changes it knows about</a> · <a href="https://github.com/arnx-dev/vigia">Source</a></p>
-</body></html>
-`;
 
 /** `push` receives each job a signed webhook asks for; `feedText` gives the current feed document. */
 export function createServer(s: Settings, push: (j: Job) => void, feedText: () => string): Server {
