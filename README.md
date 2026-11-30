@@ -101,6 +101,7 @@ At most 20 extractions per vendor and run (`--max-extracts N`); `--since YYYY-MM
 The App's server is in `src/app/`: it receives GitHub webhooks, checks each repository in a separate process with a time limit,
 runs the daily watch under a credit cap and serves the feed. `deploy/` has a systemd unit, a Caddy config, the list of settings
 (`vigia.env.example`) and the App's settings (`app-manifest.json`). Start it with `npm run app`.
+The machine needs Node 24, `git` and the GitHub CLI (`gh`).
 
 ## What vigia reads in your code
 
