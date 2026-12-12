@@ -463,6 +463,29 @@ function isDirect(): boolean {
   }
 }
 
+/**
+ * Exits once each stream has handed everything written to it to the OS. `process.exit` alone cut
+ * `vigia --json | ...` at 64 KB: a pipe takes stdout in pieces, and exit dropped the rest.
+ */
+export async function exitAfterFlush(
+  code: number,
+  streams: NodeJS.WritableStream[] = [process.stdout, process.stderr],
+  exit: (code: number) => void = process.exit,
+): Promise<void> {
+  // A write's callback runs after every earlier write to the same stream has been flushed. A reader
+  // that went away (`vigia --json | head`) makes it fail with EPIPE: nothing is left to deliver then.
+  await Promise.all(
+    streams.map(
+      (s) =>
+        new Promise<void>((done) => {
+          s.on("error", () => done());
+          s.write("", () => done());
+        }),
+    ),
+  );
+  exit(code);
+}
+
 if (isDirect()) {
-  process.exit(await main(process.argv.slice(2), process.env));
+  await exitAfterFlush(await main(process.argv.slice(2), process.env));
 }
