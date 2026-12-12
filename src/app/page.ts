@@ -25,11 +25,12 @@ const COPY = {
     demo: "Ver um alerta de demonstração",
     small: "Grátis para repositórios públicos · sem chave, sem configuração",
     other: { label: "EN", aria: "English version", hreflang: "en" },
-    caseTitle: "Na prática: a API v1 da Firecrawl atualizada para a v2",
+    caseTitle: "Na prática: a Firecrawl trocou a API v1 pela v2",
+    caseIntro: "A Firecrawl anunciou que a versão antiga da sua API (v1) deixaria de funcionar em 10 de dezembro. Quem não atualizasse a integração para a v2 ficaria fora do ar. Em 19 de novembro, o vigia leu 14 projetos públicos que usam a Firecrawl:",
     stats: [
-      ["12 de 14", "repositórios públicos que usam Firecrawl ainda usavam a API v1 quando o vigia os leu, em 19 de novembro."],
-      ["41", "integrações apontadas, cada uma com arquivo e linha."],
-      ["10 dez", "a data anunciada para o desligamento da v1. O vigia apontou as integrações três semanas antes."],
+      ["12 de 14", "projetos ainda usavam a versão antiga e iam parar de funcionar."],
+      ["41", "integrações para corrigir, cada uma com o arquivo e a linha exatos."],
+      ["3 semanas", "de antecedência: o vigia encontrou tudo em 19 de novembro, e o prazo era 10 de dezembro."],
     ],
     costTitle: "Descobrir tarde custa caro",
     costs: [
@@ -93,11 +94,12 @@ const COPY = {
     demo: "See a demo alert",
     small: "Free for public repositories · no key, no setup",
     other: { label: "PT", aria: "Versão em português", hreflang: "pt-BR" },
-    caseTitle: "In practice: Firecrawl's v1 API updated to v2",
+    caseTitle: "In practice: Firecrawl replaced its v1 API with v2",
+    caseIntro: "Firecrawl announced that the old version of its API (v1) would stop working on December 10. Anyone who had not moved their integration to v2 would go down. On November 19, vigia read 14 public projects that use Firecrawl:",
     stats: [
-      ["12 of 14", "public repositories that use Firecrawl still used the v1 API when vigia read them, on November 19."],
-      ["41", "integrations flagged, each with its file and line."],
-      ["Dec 10", "the announced shutdown date of v1. vigia flagged the integrations three weeks before."],
+      ["12 of 14", "projects still used the old version and were going to stop working."],
+      ["41", "integrations to fix, each with its exact file and line."],
+      ["3 weeks", "of notice: vigia found them all on November 19, and the deadline was December 10."],
     ],
     costTitle: "Finding out late is expensive",
     costs: [
@@ -185,6 +187,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--fg);outline-offset:
 h1{font-size:clamp(2.2rem,5vw,3.4rem);line-height:1.08;letter-spacing:-.025em;margin:0 0 1.2rem}
 p{margin:0 0 1.4rem;color:var(--mut)}
 .lead{font-size:1.1rem}
+section .lead{max-width:50rem}
 .ctas{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center}
 .b{display:inline-block;padding:.9rem 1.35rem;border-radius:8px;background:var(--btn);color:var(--btnfg);font-weight:600;font-size:.98rem;text-decoration:none;border:1px solid var(--btn)}
 .b2{background:transparent;color:var(--fg);border-color:var(--bd)}
@@ -307,6 +310,7 @@ ${CSS}
   <i>stripe 2026-09-30 removed:</i> "Removes the \`payment_method_types\` parameter from the \`create Checkout Session\` method."</pre>
 </div>
 <section><h2>${c.caseTitle}</h2>
+<p class="lead">${c.caseIntro}</p>
 <dl class="stats">${c.stats.map(([n, t]) => `<div><dt>${n}</dt><dd>${t}</dd></div>`).join("")}</dl></section>
 <section><h2>${c.costTitle}</h2>
 <ul class="grid">${c.costs.map(([h, t]) => `<li class="card"><h3 class="t">${h}</h3><p>${t}</p></li>`).join("")}</ul></section>
