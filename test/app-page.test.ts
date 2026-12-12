@@ -1,29 +1,90 @@
 import { describe, expect, it } from "vitest";
-import { page } from "../src/app/page.js";
+import { llmsFullTxt, llmsTxt, page, robotsTxt, sitemapXml } from "../src/app/page.js";
 
-const html = page("https://github.com/apps/vigia-watch");
+const INSTALL = "https://github.com/apps/vigia-watch";
+const VENDORS = ["Stripe", "AbacatePay", "Firecrawl"];
+const pt = page(INSTALL, "pt", VENDORS);
+const en = page(INSTALL, "en", VENDORS);
+
+/** Every JSON-LD block of a page, parsed. */
+const ld = (html: string) =>
+  [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]) as Record<string, unknown>);
 
 describe("landing page", () => {
-  it("is in Portuguese by default, with the English text on the same page", () => {
-    expect(html).toMatch(/<html lang="pt-BR"/);
-    expect(html).toContain('<h1 lang="pt-BR">Saiba quais linhas vão quebrar, antes que quebrem.</h1>');
-    expect(html).toContain('<h1 lang="en">Know which lines break, before they break.</h1>');
-    // Without the script the English text stays hidden.
-    expect(html).toMatch(/html\[lang="pt-BR"\] body \[lang="en"\]\{display:none\}/);
+  it("serves one language per address: Portuguese at /, English at /en", () => {
+    expect(pt).toMatch(/<html lang="pt-BR"/);
+    expect(pt).toContain("<h1>Saiba quais linhas vão quebrar, antes que quebrem.</h1>");
+    expect(pt).not.toContain("Know which lines break");
+    expect(en).toMatch(/<html lang="en"/);
+    expect(en).toContain("<h1>Know which lines break, before they break.</h1>");
+    expect(en).not.toContain("Saiba quais linhas");
   });
-  it("has a language toggle that also follows ?lang=en", () => {
-    expect(html).toMatch(/<button[^>]*id="lang"/);
-    expect(html).toContain("lang=");
-    expect(html).toContain("URLSearchParams(location.search).get(\"lang\")");
+  it("links each language to the other, for people and for search engines", () => {
+    expect(pt).toContain('<link rel="canonical" href="https://vigia.arnx.dev/">');
+    expect(en).toContain('<link rel="canonical" href="https://vigia.arnx.dev/en">');
+    for (const html of [pt, en]) {
+      expect(html).toContain('<link rel="alternate" hreflang="pt-BR" href="https://vigia.arnx.dev/">');
+      expect(html).toContain('<link rel="alternate" hreflang="en" href="https://vigia.arnx.dev/en">');
+      expect(html).toContain('<link rel="alternate" hreflang="x-default" href="https://vigia.arnx.dev/">');
+    }
+    expect(pt).toMatch(/<a[^>]*id="lang"[^>]*href="\/en"/);
+    expect(en).toMatch(/<a[^>]*id="lang"[^>]*href="\/"/);
+  });
+  it("has share cards", () => {
+    expect(pt).toContain('<meta property="og:url" content="https://vigia.arnx.dev/">');
+    expect(pt).toContain('<meta property="og:image" content="https://vigia.arnx.dev/og.png">');
+    expect(pt).toContain('<meta property="og:locale" content="pt_BR">');
+    expect(en).toContain('<meta property="og:locale" content="en_US">');
+    expect(pt).toContain('<meta name="twitter:card" content="summary_large_image">');
+  });
+  it("describes the app in JSON-LD, and the FAQ in JSON-LD matches the FAQ on the page", () => {
+    for (const html of [pt, en]) {
+      const blocks = ld(html);
+      const app = blocks.find((b) => b["@type"] === "SoftwareApplication")!;
+      expect(app).toMatchObject({ name: "vigia", applicationCategory: "DeveloperApplication" });
+      expect(app).not.toHaveProperty("publisher");
+      const faq = blocks.find((b) => b["@type"] === "FAQPage")! as { mainEntity: { name: string }[] };
+      const shown = [...html.matchAll(/<h3>(.*?)<\/h3>/g)].map((m) => m[1]);
+      expect(faq.mainEntity.map((q) => q.name)).toEqual(shown);
+      expect(shown.length).toBeGreaterThanOrEqual(4);
+    }
+  });
+  it("lists the vendors it watches", () => {
+    for (const v of VENDORS) expect(pt).toContain(`<li>${v}</li>`);
   });
   it("has light and dark themes and a theme toggle", () => {
-    expect(html).toMatch(/<button[^>]*id="theme"/);
-    expect(html).toContain('@media (prefers-color-scheme:dark){:root:not([data-theme="light"])');
-    expect(html).toContain(':root[data-theme="dark"]{');
+    expect(pt).toMatch(/<button[^>]*id="theme"/);
+    expect(pt).toContain('@media (prefers-color-scheme:dark){:root:not([data-theme="light"])');
+    expect(pt).toContain(':root[data-theme="dark"]{');
   });
-  it("links the install button in both languages, escaped", () => {
-    expect(html).toContain('href="https://github.com/apps/vigia-watch">Instalar no GitHub</a>');
-    expect(html).toContain('href="https://github.com/apps/vigia-watch">Install on GitHub</a>');
-    expect(page('x" onclick="y')).not.toContain('x" onclick');
+  it("links the install button, escaped", () => {
+    expect(pt).toContain(`href="${INSTALL}">Instalar no GitHub</a>`);
+    expect(en).toContain(`href="${INSTALL}">Install on GitHub</a>`);
+    expect(page('x" onclick="y', "pt", [])).not.toContain('x" onclick');
+  });
+});
+
+describe("files for crawlers", () => {
+  it("robots.txt allows everything and names the sitemap", () => {
+    expect(robotsTxt()).toBe("User-agent: *\nAllow: /\n\nSitemap: https://vigia.arnx.dev/sitemap.xml\n");
+  });
+  it("sitemap.xml lists both languages with their alternates", () => {
+    const x = sitemapXml();
+    expect(x).toContain("<loc>https://vigia.arnx.dev/</loc>");
+    expect(x).toContain("<loc>https://vigia.arnx.dev/en</loc>");
+    expect(x).toContain('<xhtml:link rel="alternate" hreflang="en" href="https://vigia.arnx.dev/en"/>');
+  });
+  it("llms.txt says what vigia is, how to use it and which vendors it watches", () => {
+    const t = llmsTxt(INSTALL, VENDORS);
+    expect(t.startsWith("# vigia\n\n> ")).toBe(true);
+    expect(t).toContain(INSTALL);
+    expect(t).toContain("https://vigia.arnx.dev/changes.json");
+    expect(t).toContain("https://vigia.arnx.dev/llms-full.txt");
+    for (const v of VENDORS) expect(t).toContain(v);
+  });
+  it("llms-full.txt is the README with the vendor list", () => {
+    const t = llmsFullTxt("# vigia\n\nThe README.\n", VENDORS);
+    expect(t).toContain("The README.");
+    for (const v of VENDORS) expect(t).toContain(v);
   });
 });

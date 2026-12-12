@@ -3,9 +3,14 @@ import { verifySignature } from "./auth.js";
 import { isRepoName } from "./gh.js";
 import type { Job } from "./jobs.js";
 import type { Settings } from "./settings.js";
-import { page } from "./page.js";
+import { readFileSync } from "node:fs";
+import { loadBuiltinCatalog } from "../catalog.js";
+import { llmsFullTxt, llmsTxt, page, robotsTxt, sitemapXml } from "./page.js";
 
 const MAX_BODY = 5 * 1024 * 1024;
+// Next to dist/ and src/ alike: the repository's own README and share image.
+const README = new URL("../../README.md", import.meta.url);
+const OG_IMAGE = new URL("../../assets/og.png", import.meta.url);
 
 const rec = (v: unknown): Record<string, unknown> => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const names = (v: unknown): string[] => (Array.isArray(v) ? v.map((r) => rec(r).full_name).filter(isRepoName) : []);
@@ -58,8 +63,19 @@ export function noticeFor(event: string, payload: unknown): string | null {
  * `notice` receives the operator's line for an install or a removal.
  */
 export function createServer(s: Settings, push: (j: Job) => void, feedText: () => string, notice: (text: string) => void = () => {}): Server {
+  // The public pages do not change while the server runs: built once.
+  const vendors = loadBuiltinCatalog().map((v) => v.name);
+  const pages: Record<string, [string | Buffer, string]> = {
+    "/": [page(s.installUrl, "pt", vendors), "text/html; charset=utf-8"],
+    "/en": [page(s.installUrl, "en", vendors), "text/html; charset=utf-8"],
+    "/robots.txt": [robotsTxt(), "text/plain; charset=utf-8"],
+    "/sitemap.xml": [sitemapXml(), "application/xml; charset=utf-8"],
+    "/llms.txt": [llmsTxt(s.installUrl, vendors), "text/markdown; charset=utf-8"],
+    "/llms-full.txt": [llmsFullTxt(readFileSync(README, "utf8"), vendors), "text/markdown; charset=utf-8"],
+    "/og.png": [readFileSync(OG_IMAGE), "image/png"],
+  };
   return httpServer((req, res) => {
-    const send = (status: number, body: string, type = "text/plain; charset=utf-8", extra: Record<string, string> = {}) => {
+    const send = (status: number, body: string | Buffer, type = "text/plain; charset=utf-8", extra: Record<string, string> = {}) => {
       res.writeHead(status, { "content-type": type, "x-content-type-options": "nosniff", ...extra });
       res.end(body);
     };
@@ -111,7 +127,14 @@ export function createServer(s: Settings, push: (j: Job) => void, feedText: () =
         return send(200, text, "application/json", { "cache-control": "max-age=300", "access-control-allow-origin": "*" });
       }
       if (path === "/healthz") return send(200, "ok");
-      if (path === "/") return send(200, page(s.installUrl), "text/html; charset=utf-8");
+      // The English page used to be /?lang=en.
+      if (path === "/" && new URLSearchParams((req.url ?? "").split("?")[1] ?? "").get("lang") === "en") {
+        return send(301, "moved", undefined, { location: "/en" });
+      }
+      if (Object.hasOwn(pages, path)) {
+        const [body, type] = pages[path];
+        return send(200, body, type, { "cache-control": "max-age=300" });
+      }
     }
     req.resume();
     send(404, "not found");
