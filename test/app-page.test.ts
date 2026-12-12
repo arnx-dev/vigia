@@ -88,7 +88,7 @@ describe("landing page content", () => {
     for (const html of [pt, en]) {
       const row = html.match(/<tr><th scope="row">(Roda sozinho|Runs on its own)[\s\S]*?<\/tr>/)![0];
       expect(row).not.toMatch(/e-mail/);
-      const step = html.match(/<h3 class="t">(Avisa|Reports)[^<]*<\/h3><p>(.*?)<\/p>/)![2];
+      const step = html.match(/<h3 class="t">(Avisa|Reports)[^<]*<\/h3>\s*<p>(.*?)<\/p>/)![2];
       expect(step).toMatch(/e-mail/);
       expect(step).toMatch(/\.vigia\/config\.yaml/);
     }
@@ -154,6 +154,36 @@ describe("landing page: search and phone details", () => {
       expect(html).toMatch(/\.tools a,\.tools button\{[^}]*min-height:2\.75rem/);
       expect(html).toMatch(/<a class="b b2" href="mailto:info@arnx\.dev[^"]*">/);
     }
+  });
+});
+
+// From an outside review (2026-12-12): with the tags stripped, neighbouring texts ran together
+// ("12 de 14projetos", "vigiaSim"), which is what a plain-text extractor or an AI crawler reads.
+describe("landing page as plain text", () => {
+  const plain = (html: string) =>
+    html
+      .slice(html.indexOf("<main>"))
+      .replace(/<script[\s\S]*?<\/script>/g, "")
+      .replace(/<[^>]+>/g, "");
+  it("keeps a number apart from its caption, and a column name apart from its answer", () => {
+    const t = plain(pt);
+    expect(t).toMatch(/12 de 14\s+projetos/);
+    expect(t).toMatch(/41\s+integrações/);
+    expect(t).toMatch(/3 semanas\s+de antecedência/);
+    expect(t).toMatch(/Dependabot\s+Não: não há versão nova/);
+    expect(t).toMatch(/vigia\s+Sim, lê a fonte todo dia/);
+    expect(t).toMatch(/Checkout parado\s+Num sistema/);
+    expect(t).toMatch(/1\s+Lê os changelogs\s+Todo dia/);
+    expect(t).toMatch(/Repositórios privados\s+Fale com a gente\s+Para usar/);
+  });
+  it("never glues the end of one block to the start of the next", () => {
+    for (const html of [pt, en]) {
+      const body = html.slice(html.indexOf("<main>")).replace(/<pre>[\s\S]*?<\/pre>/, "");
+      expect(body).not.toMatch(/<\/(h1|h2|h3|p|li|dt|dd|td|th|div)><(?!\/)/);
+    }
+  });
+  it("leaves the example output exactly as the CLI prints it", () => {
+    expect(pt).toContain('<pre><b>✗ src/lib/firecrawl.ts:14  POST /v1/scrape</b>\n  <i>firecrawl 2026-12-10 removed:</i>');
   });
 });
 
