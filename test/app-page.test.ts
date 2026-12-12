@@ -98,8 +98,14 @@ describe("landing page content", () => {
     expect(text(pt)).not.toMatch(/chamad|chamav/i);
     expect(text(en)).not.toMatch(/\bcall(s|ed)?\b/i);
     for (const html of [pt, en]) expect(html).not.toContain('class="eyebrow"');
-    expect(pt).toContain("<h2>Na prática: a API v1 da Firecrawl atualizada para a v2</h2>");
-    expect(en).toContain("<h2>In practice: Firecrawl's v1 API updated to v2</h2>");
+    expect(pt).toContain("<h2>Na prática: a Firecrawl trocou a API v1 pela v2</h2>");
+    expect(en).toContain("<h2>In practice: Firecrawl replaced its v1 API with v2</h2>");
+  });
+  it("explains the Firecrawl case before the numbers, in plain words (owner, 2026-12-12)", () => {
+    expect(pt).toMatch(/<p class="lead">A Firecrawl anunciou[^<]*10 de dezembro[^<]*19 de novembro[^<]*<\/p>\s*<dl class="stats">/);
+    expect(en).toMatch(/<p class="lead">Firecrawl announced[^<]*December 10[^<]*November 19[^<]*<\/p>\s*<dl class="stats">/);
+    expect(pt).toContain("<dt>3 semanas</dt>");
+    expect(en).toContain("<dt>3 weeks</dt>");
   });
   it("links a real alert in the demo repository", () => {
     expect(pt).toContain('href="https://github.com/arnx-dev/vigia-demo/issues/6"');
