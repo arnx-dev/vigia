@@ -31,6 +31,15 @@ npx @arnx-dev/vigia            # in your project
 npm i -g @arnx-dev/vigia       # then: vigia
 ```
 
+**Claude Code.** Add the plugin, then ask Claude whether a vendor's API change affects your code:
+
+```
+/plugin marketplace add arnx-dev/vigia
+/plugin install vigia@vigia
+```
+
+Claude runs `npx @arnx-dev/vigia` on the project and explains each affected call with the vendor's own sentence.
+
 **GitHub Action.** If you prefer to run it on your own GitHub Actions instead of installing the App:
 
 ```sh

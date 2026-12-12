@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "vigia",
+  "description": "vigia for Claude Code: find the lines of your code a vendor API change will break",
+  "owner": {
+    "name": "arnx.dev"
+  },
+  "plugins": [
+    {
+      "name": "vigia",
+      "description": "Checks a TypeScript/JavaScript project for calls that a vendor API change (removed, deprecated, sunset or breaking) will break, and explains each one with the vendor's own sentence.",
+      "source": "./plugin",
+      "category": "development",
+      "homepage": "https://vigia.arnx.dev/en"
+    }
+  ]
+}

@@ -229,7 +229,8 @@ vigia keeps each change with the vendor's own sentence and a link to it. It then
 ## Use it
 
 - [GitHub App](${installUrl}): install it and pick repositories. It opens an issue for each change that hits your code and checks every pull request. No key, no setup.
-- [CLI](${SOURCE}#use-it): run \`vigia\` in a project. It lists the affected lines and exits 1 when a call is affected.
+- [CLI](${SOURCE}#use-it): run \`npx @arnx-dev/vigia\` in a project (Node 24+). It lists the affected lines and exits 1 when a call is affected.
+- [Claude Code](${SOURCE}/tree/main/plugin): \`/plugin marketplace add arnx-dev/vigia\`, then \`/plugin install vigia@vigia\`. Claude then checks the project with vigia when you ask whether an API change affects your code.
 - [GitHub Action](${SOURCE}#use-it): \`vigia init\` writes one workflow that checks pull requests and opens issues daily.
 
 ## Data

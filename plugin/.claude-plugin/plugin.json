@@ -1,0 +1,21 @@
+{
+  "name": "vigia",
+  "description": "Checks a TypeScript/JavaScript project for calls that a vendor API change (removed, deprecated, sunset or breaking) will break, and explains each one with the vendor's own sentence.",
+  "version": "0.1.0",
+  "author": {
+    "name": "arnx.dev",
+    "url": "https://arnx.dev"
+  },
+  "icon": ".claude-plugin/icon.png",
+  "homepage": "https://vigia.arnx.dev/en",
+  "repository": "https://github.com/arnx-dev/vigia",
+  "license": "Apache-2.0",
+  "keywords": [
+    "api",
+    "deprecation",
+    "breaking-changes",
+    "changelog",
+    "stripe",
+    "typescript"
+  ]
+}

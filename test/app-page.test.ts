@@ -80,6 +80,8 @@ describe("files for crawlers", () => {
     expect(t).toContain(INSTALL);
     expect(t).toContain("https://vigia.arnx.dev/changes.json");
     expect(t).toContain("https://vigia.arnx.dev/llms-full.txt");
+    expect(t).toContain("/plugin marketplace add arnx-dev/vigia");
+    expect(t).toContain("npx @arnx-dev/vigia");
     for (const v of VENDORS) expect(t).toContain(v);
   });
   it("llms-full.txt is the README with the vendor list", () => {
