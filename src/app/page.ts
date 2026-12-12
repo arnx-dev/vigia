@@ -242,7 +242,7 @@ footer svg{width:26px;height:26px;flex:none}footer a{color:var(--fg);font-weight
 @media (max-width:52rem){.hero{grid-template-columns:1fr;gap:2rem;margin-top:2.5rem}.grid,.grid.two,.stats,.use{grid-template-columns:1fr}.end{padding:1.8rem}section{margin-top:3.5rem}.tools .hi{display:none}table{min-width:0}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}tbody tr{display:block;padding:1rem;border-bottom:1px solid var(--bd)}tbody tr:last-child{border-bottom:0}tbody th,tbody td{display:block;padding:.25rem 0;border:0;background:none}tbody th{font-size:1rem;margin-bottom:.4rem}.lbl{display:block;font-size:.78rem;font-weight:600;color:var(--mut);margin-top:.5rem}td:last-child{margin-top:.6rem;padding:.6rem .8rem;border-radius:8px;background:var(--accbg)}td:last-child .lbl{color:var(--acc);margin-top:0}}`;
 
 /**
- * A line break between neighbouring blocks of the page body. It changes nothing on screen, but a
+ * A line break after every closing tag that another element follows, in the page body. It changes nothing on screen, but a
  * reader that strips the tags (a text extractor, an AI crawler) no longer gets "12 de 14projetos".
  * The example output in <pre> is left exactly as written.
  */
@@ -251,7 +251,7 @@ const spaced = (html: string) => {
   const body = html
     .slice(at)
     .split(/(<pre>[\s\S]*?<\/pre>)/)
-    .map((part) => (part.startsWith("<pre>") ? part : part.replace(/(<\/(?:h1|h2|h3|p|li|dt|dd|td|th|div|span)>)(?=<(?!\/))/g, "$1\n")))
+    .map((part) => (part.startsWith("<pre>") ? part : part.replace(/(<\/[a-z0-9]+>)(?=<(?!\/))/g, "$1\n")))
     .join("");
   return html.slice(0, at) + body;
 };

@@ -179,7 +179,11 @@ describe("landing page as plain text", () => {
   it("never glues the end of one block to the start of the next", () => {
     for (const html of [pt, en]) {
       const body = html.slice(html.indexOf("<main>")).replace(/<pre>[\s\S]*?<\/pre>/, "");
-      expect(body).not.toMatch(/<\/(h1|h2|h3|p|li|dt|dd|td|th|div)><(?!\/)/);
+      // Any closing tag, links, buttons and containers included (found by arnx on PR #5).
+      expect(body).not.toMatch(/<\/[a-z0-9]+><(?!\/)/);
+      const t = plain(html);
+      expect(t).not.toMatch(/GitHub(Ver|See|EN|PT)/);
+      expect(t).toMatch(/(Instalar no GitHub|Install on GitHub)\s+(Ver um alerta|See a demo)/);
     }
   });
   it("leaves the example output exactly as the CLI prints it", () => {
