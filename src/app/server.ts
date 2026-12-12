@@ -42,8 +42,22 @@ export function jobsFor(event: string, payload: unknown): Job[] {
   return [];
 }
 
-/** `push` receives each job a signed webhook asks for; `feedText` gives the current feed document. */
-export function createServer(s: Settings, push: (j: Job) => void, feedText: () => string): Server {
+/** One line for the operator when the App is installed or removed; null for every other webhook. */
+export function noticeFor(event: string, payload: unknown): string | null {
+  const p = rec(payload);
+  if (event !== "installation" || (p.action !== "created" && p.action !== "deleted")) return null;
+  const login = rec(rec(p.installation).account).login;
+  if (typeof login !== "string" || !/^[A-Za-z0-9-]{1,40}$/.test(login)) return null;
+  const repos = names(p.repositories);
+  const list = repos.slice(0, 10).join(", ") + (repos.length > 10 ? ", ..." : "");
+  return `vigia: ${login} ${p.action === "created" ? "installed" : "removed"} the App (${repos.length} ${repos.length === 1 ? "repository" : "repositories"}${list ? ": " + list : ""})`;
+}
+
+/**
+ * `push` receives each job a signed webhook asks for; `feedText` gives the current feed document;
+ * `notice` receives the operator's line for an install or a removal.
+ */
+export function createServer(s: Settings, push: (j: Job) => void, feedText: () => string, notice: (text: string) => void = () => {}): Server {
   return httpServer((req, res) => {
     const send = (status: number, body: string, type = "text/plain; charset=utf-8", extra: Record<string, string> = {}) => {
       res.writeHead(status, { "content-type": type, "x-content-type-options": "nosniff", ...extra });
@@ -77,8 +91,10 @@ export function createServer(s: Settings, push: (j: Job) => void, feedText: () =
         } catch {
           return send(400, "not json");
         }
-        const event = req.headers["x-github-event"];
-        for (const j of jobsFor(typeof event === "string" ? event : "", payload)) push(j);
+        const event = typeof req.headers["x-github-event"] === "string" ? (req.headers["x-github-event"] as string) : "";
+        for (const j of jobsFor(event, payload)) push(j);
+        const line = noticeFor(event, payload);
+        if (line) notice(line);
         send(202, "ok");
       });
       return;

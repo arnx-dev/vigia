@@ -102,6 +102,7 @@ The App's server is in `src/app/`: it receives GitHub webhooks, checks each repo
 runs the daily watch under a credit cap and serves the feed. `deploy/` has a systemd unit, a Caddy config, the list of settings
 (`vigia.env.example`) and the App's settings (`app-manifest.json`). Start it with `npm run app`.
 The machine needs Node 24, `git` and the GitHub CLI (`gh`).
+With `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` set, the server sends you a Telegram message each time the App is installed or removed.
 
 ## What vigia reads in your code
 

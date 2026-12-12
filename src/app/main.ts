@@ -50,7 +50,23 @@ const queue = new Queue(work, (j, e) => log(`${j.repo}: job failed: ${e instance
 publishFeed(s.dataDir, s.watchOn && s.firecrawlKey ? null : "watch is off", new Date());
 const feedText = () => readFileSync(join(s.dataDir, "changes.json"), "utf8");
 
-const server = createServer(s, (j) => queue.push(j), feedText);
+// Installs and removals go to the log and, when a Telegram bot is set, to the operator's chat.
+const notice = (text: string) => {
+  log(text);
+  const tg = s.telegram;
+  if (!tg) return;
+  fetch(`https://api.telegram.org/bot${tg.token}/sendMessage`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ chat_id: tg.chat, text, disable_web_page_preview: true }),
+    signal: AbortSignal.timeout(10_000),
+  }).then(
+    (r) => (r.ok ? undefined : log(`telegram: HTTP ${r.status}`)),
+    () => log("telegram: could not send"),
+  );
+};
+
+const server = createServer(s, (j) => queue.push(j), feedText, notice);
 server.listen(s.port, "127.0.0.1", () => log(`listening on 127.0.0.1:${s.port}; watch ${s.watchOn ? "on" : "off"}; mail ${s.mailOn ? "on" : "off"}`));
 
 const stop = startDaily(

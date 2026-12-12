@@ -49,6 +49,6 @@ const pem = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.expor
 export const settings = (over: Partial<Settings> = {}): Settings => ({
   port: 0, dataDir: tmp("data"), appId: "42", privateKey: pem, webhookSecret: "s3cret", botLogin: "vigia-watch[bot]",
   firecrawlKey: null, resendKey: null, watchOn: false, mailOn: false, creditCap: 12, cadence: { "*": 1 }, watchHour: 9,
-  maxRepoKb: 204800, jobSeconds: 120, mailPerDay: 3, mailTotalPerDay: 50, jobMemoryMb: 512, maxWaiting: 500, maxWaitingPerInstall: 50, creditTotal: 0, installUrl: "https://github.com/apps/vigia-watch", ...over,
+  maxRepoKb: 204800, jobSeconds: 120, mailPerDay: 3, mailTotalPerDay: 50, jobMemoryMb: 512, maxWaiting: 500, maxWaitingPerInstall: 50, creditTotal: 0, installUrl: "https://github.com/apps/vigia-watch", telegram: null, ...over,
 });
 

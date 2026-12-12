@@ -33,6 +33,8 @@ export interface Settings {
   /** Firecrawl credits the watch may spend in total (0 = no total). Counted in watch-state.json. */
   creditTotal: number;
   installUrl: string;
+  /** Where the operator hears of installs and removals; null when not set. */
+  telegram: { token: string; chat: string } | null;
 }
 
 function need(env: NodeJS.ProcessEnv, name: string): string {
@@ -75,5 +77,6 @@ export function readSettings(env: NodeJS.ProcessEnv): Settings {
     maxWaitingPerInstall: num(env, "VIGIA_MAX_WAITING_PER_INSTALL", 50),
     creditTotal: num(env, "VIGIA_CREDIT_TOTAL", 150),
     installUrl: env.VIGIA_INSTALL_URL || "https://github.com/apps/vigia-watch",
+    telegram: env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID ? { token: env.TELEGRAM_BOT_TOKEN, chat: env.TELEGRAM_CHAT_ID } : null,
   };
 }

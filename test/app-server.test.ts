@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import type { Job } from "../src/app/jobs.js";
-import { createServer, jobsFor } from "../src/app/server.js";
+import { createServer, jobsFor, noticeFor } from "../src/app/server.js";
 import { spawnJob } from "../src/app/spawn.js";
 import { clearTokens } from "../src/app/auth.js";
 import { settings, tmp } from "./helpers.js";
@@ -160,5 +160,37 @@ describe("spawnJob", () => {
     const check = seen.find((c) => c.url.endsWith("/repos/o/r/check-runs"))!;
     expect(JSON.parse(check.body!)).toMatchObject({ head_sha: "a".repeat(40), conclusion: "neutral", output: { title: "vigia ran out of time on this pull request" } });
     expect(logs.join("\n")).toContain("o/r#5: timed out");
+  });
+});
+
+describe("operator notice", () => {
+  const inst = (action: string, repos: string[] = ["o/a", "o/b"]) => ({
+    action,
+    installation: { id: 7, account: { login: "o" } },
+    repositories: repos.map((full_name) => ({ full_name })),
+  });
+
+  it("names the account and repositories on an install and on a removal", () => {
+    expect(noticeFor("installation", inst("created"))).toBe("vigia: o installed the App (2 repositories: o/a, o/b)");
+    expect(noticeFor("installation", inst("deleted", ["o/a"]))).toBe("vigia: o removed the App (1 repository: o/a)");
+  });
+
+  it("says nothing for other webhooks or an unreadable account", () => {
+    expect(noticeFor("installation", inst("suspend"))).toBeNull();
+    expect(noticeFor("pull_request", pull("opened"))).toBeNull();
+    expect(noticeFor("installation", { action: "created", installation: { id: 7, account: { login: "a b\nc" } } })).toBeNull();
+  });
+
+  it("reaches the server's notice only through a signed webhook", async () => {
+    const got: string[] = [];
+    server = createServer(settings(), () => {}, () => "{}", (t) => got.push(t));
+    await new Promise<void>((r) => server!.listen(0, "127.0.0.1", r));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/webhook`;
+    const body = JSON.stringify(inst("created"));
+    const post = (sig: string) => globalThis.realFetch(url, { method: "POST", headers: { "x-github-event": "installation", "x-hub-signature-256": sig }, body });
+    expect((await post("sha256=00")).status).toBe(401);
+    expect(got).toEqual([]);
+    expect((await post("sha256=" + createHmac("sha256", "s3cret").update(body).digest("hex"))).status).toBe(202);
+    expect(got).toEqual(["vigia: o installed the App (2 repositories: o/a, o/b)"]);
   });
 });
