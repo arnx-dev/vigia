@@ -216,6 +216,7 @@ h2{font-size:clamp(1.4rem,3vw,1.9rem);line-height:1.2;letter-spacing:-.015em;mar
 ul.plain{margin:0;padding-left:1.3rem;color:var(--mut)}ul.plain li{margin-bottom:.6rem}ul.plain b,.use b{color:var(--fg)}
 .use{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lbl{display:none}
 .tbl{overflow-x:auto;border:1px solid var(--bd);border-radius:12px}
 table{width:100%;border-collapse:collapse;font-size:.93rem;min-width:36rem}
 th,td{padding:.85rem 1rem;text-align:left;border-bottom:1px solid var(--bd);vertical-align:top}
@@ -238,7 +239,7 @@ code{font:.9em "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;background
 .links{margin:2rem 0 0;font-size:.95rem}
 footer{margin-top:2.5rem;padding-top:1.5rem;border-top:1px solid var(--bd);display:flex;align-items:center;gap:.7rem;color:var(--mut);font-size:.95rem}
 footer svg{width:26px;height:26px;flex:none}footer a{color:var(--fg);font-weight:600}
-@media (max-width:52rem){.hero{grid-template-columns:1fr;gap:2rem;margin-top:2.5rem}.grid,.grid.two,.stats,.use{grid-template-columns:1fr}.end{padding:1.8rem}section{margin-top:3.5rem}.tools .hi{display:none}table{min-width:0}thead{display:none}tbody tr{display:block;padding:1rem;border-bottom:1px solid var(--bd)}tbody tr:last-child{border-bottom:0}tbody th,tbody td{display:block;padding:.25rem 0;border:0;background:none}tbody th{font-size:1rem;margin-bottom:.4rem}td::before{content:attr(data-label);display:block;font-size:.78rem;font-weight:600;color:var(--mut);margin-top:.5rem}td:last-child{margin-top:.6rem;padding:.6rem .8rem;border-radius:8px;background:var(--accbg)}td:last-child::before{color:var(--acc);margin-top:0}}`;
+@media (max-width:52rem){.hero{grid-template-columns:1fr;gap:2rem;margin-top:2.5rem}.grid,.grid.two,.stats,.use{grid-template-columns:1fr}.end{padding:1.8rem}section{margin-top:3.5rem}.tools .hi{display:none}table{min-width:0}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}tbody tr{display:block;padding:1rem;border-bottom:1px solid var(--bd)}tbody tr:last-child{border-bottom:0}tbody th,tbody td{display:block;padding:.25rem 0;border:0;background:none}tbody th{font-size:1rem;margin-bottom:.4rem}.lbl{display:block;font-size:.78rem;font-weight:600;color:var(--mut);margin-top:.5rem}td:last-child{margin-top:.6rem;padding:.6rem .8rem;border-radius:8px;background:var(--accbg)}td:last-child .lbl{color:var(--acc);margin-top:0}}`;
 
 /** The landing page in one language: one self-contained document in the arnx.dev look. */
 export const page = (installUrl: string, lang: Lang = "pt", vendors: string[] = []) => {
@@ -326,7 +327,7 @@ ${CSS}
 <div class="use">${c.use.map((t) => `<p class="card">${t}</p>`).join("")}</div></section>
 <section><h2>${c.vsTitle}</h2>
 <div class="tbl"><table><thead><tr><th scope="col"><span class="sr">${c.vsCorner}</span></th>${c.vsHead.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead>
-<tbody>${c.vs.map(([row, ...cells]) => `<tr><th scope="row">${row}</th>${cells.map((x, i) => `<td data-label="${c.vsHead[i]}">${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>
+<tbody>${c.vs.map(([row, ...cells]) => `<tr><th scope="row">${row}</th>${cells.map((x, i) => `<td><span class="lbl">${c.vsHead[i]}</span>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>
 <section><h2>${c.plansTitle}</h2>
 <ul class="grid two">${c.plans
     .map(([h, price, t, cta], i) => `<li class="card${i === 0 ? " feat" : ""}"><h3 class="t">${h}</h3><div class="price">${price}</div><p>${t}</p>${cta === "install" ? installButton() : `<a class="b b2" href="${cta}">${c.write} ${CONTACT}</a>`}</li>`)

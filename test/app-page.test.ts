@@ -137,13 +137,16 @@ describe("landing page: search and phone details", () => {
       for (const tag of svgs) expect(tag).toContain('aria-hidden="true"');
     }
   });
-  it("stacks the comparison on a phone, each cell with the name of its column", () => {
+  it("stacks the comparison on a phone, each cell with the name of its column as real text", () => {
     for (const html of [pt, en]) {
-      expect(html).toMatch(/<td data-label="Dependabot">/);
-      expect(html).toMatch(/<td data-label="vigia">/);
+      expect(html).toMatch(/<td><span class="lbl">Dependabot<\/span>/);
+      expect(html).toMatch(/<td><span class="lbl">vigia<\/span>/);
       const phone = html.match(/@media \(max-width:52rem\)\{[\s\S]*?\n/)![0];
       expect(phone).toContain("table{min-width:0}");
-      expect(phone).toContain("content:attr(data-label)");
+      expect(phone).toContain(".lbl{display:block");
+      // Found by arnx on PR #4: the header row stays in the page for assistive technology.
+      expect(phone).not.toContain("thead{display:none}");
+      expect(phone).not.toContain("content:attr(");
     }
   });
   it("makes the header controls at least 44px tall and gives the private card a button", () => {
