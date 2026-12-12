@@ -84,6 +84,15 @@ describe("landing page content", () => {
       expect(html).not.toMatch(/véspera|day before/);
     }
   });
+  it("names e-mail only together with the address it needs (found by arnx on PR #1)", () => {
+    for (const html of [pt, en]) {
+      const row = html.match(/<tr><th scope="row">(Roda sozinho|Runs on its own)[\s\S]*?<\/tr>/)![0];
+      expect(row).not.toMatch(/e-mail/);
+      const step = html.match(/<h3 class="t">(Avisa|Reports)\.<\/h3><p>(.*?)<\/p>/)![2];
+      expect(step).toMatch(/e-mail/);
+      expect(step).toMatch(/\.vigia\/config\.yaml/);
+    }
+  });
   it("links a real alert in the demo repository", () => {
     expect(pt).toContain('href="https://github.com/arnx-dev/vigia-demo/issues/6"');
   });

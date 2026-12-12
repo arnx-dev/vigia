@@ -47,7 +47,7 @@ const COPY = {
     how: [
       ["Lê.", "Todo dia o vigia lê os changelogs dos fornecedores e guarda cada mudança com a frase do próprio fornecedor."],
       ["Procura.", "Encontra no seu código as chamadas afetadas: métodos do SDK, chamadas diretas à API, eventos de webhook e versões fixadas."],
-      ["Avisa.", "Mostra o arquivo e a linha numa issue, no check do pull request, no terminal ou por e-mail."],
+      ["Avisa.", "Mostra o arquivo e a linha numa issue, no check do pull request ou no terminal. Com um endereço no <code>.vigia/config.yaml</code>, avisa também por e-mail."],
     ],
     use: [
       "<b>No GitHub.</b> Instale o App e escolha os repositórios. Você recebe uma issue para cada mudança que atinge o seu código e uma verificação em cada pull request. Sem chave, sem configuração.",
@@ -58,7 +58,7 @@ const COPY = {
     vs: [
       ["Vê endpoint desligado no servidor", "Não: não há versão nova de pacote", "Só se ela souber da mudança", "Sim, lê a fonte todo dia"],
       ["Aponta arquivo e linha", "Não", "Às vezes, sem garantia", "Sim"],
-      ["Roda sozinho e avisa o autor", "Só para pacotes", "Não: alguém precisa perguntar", "Sim: issue, PR e e-mail"],
+      ["Roda sozinho e avisa o autor", "Só para pacotes", "Não: alguém precisa perguntar", "Sim: issue e check no PR"],
     ],
     plansTitle: "Planos",
     plans: [
@@ -116,7 +116,7 @@ const COPY = {
     how: [
       ["Reads.", "Every day vigia reads vendor changelogs and keeps each change with the vendor's own sentence."],
       ["Matches.", "It finds the affected calls in your code: SDK methods, direct API calls, webhook events and pinned versions."],
-      ["Reports.", "It names the file and line in an issue, in the pull request check, in the terminal or by e-mail."],
+      ["Reports.", "It names the file and line in an issue, in the pull request check or in the terminal. With an address in <code>.vigia/config.yaml</code>, it also sends an e-mail."],
     ],
     use: [
       "<b>On GitHub.</b> Install the App and pick your repositories. You get an issue for each change that hits your code and a check on every pull request. No key, no setup.",
@@ -127,7 +127,7 @@ const COPY = {
     vs: [
       ["Sees an endpoint switched off on the server", "No: there is no new package version", "Only if it knows about the change", "Yes, it reads the source every day"],
       ["Points to file and line", "No", "Sometimes, with no guarantee", "Yes"],
-      ["Runs on its own and tells the author", "Only for packages", "No: someone has to ask", "Yes: issue, PR and e-mail"],
+      ["Runs on its own and tells the author", "Only for packages", "No: someone has to ask", "Yes: issue and PR check"],
     ],
     plansTitle: "Plans",
     plans: [
@@ -252,7 +252,7 @@ export const page = (installUrl: string, lang: Lang = "pt", vendors: string[] = 
     operatingSystem: "GitHub; Node.js 24 (CLI)",
     license: "https://www.apache.org/licenses/LICENSE-2.0",
     sameAs: [SOURCE, installUrl],
-    featureList: c.how.map(([h, t]) => `${h} ${t}`),
+    featureList: c.how.map(([h, t]) => `${h} ${t.replace(/<[^>]+>/g, "")}`),
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: c.offer },
   };
   const faq = {
