@@ -17,25 +17,24 @@ const COPY = {
   pt: {
     htmlLang: "pt-BR",
     locale: "pt_BR",
-    title: "vigia: saiba quais linhas vão quebrar quando uma API muda",
+    title: "vigia: saiba quais integrações vão quebrar quando uma API muda",
     desc: "O vigia lê todo dia os changelogs das APIs dos seus fornecedores e mostra quais linhas do seu código uma mudança vai quebrar, com arquivo e linha. Grátis para repositórios públicos.",
-    eyebrow: "Para times que integram APIs de pagamento, e-mail e outros fornecedores",
-    h1: "Saiba quais linhas vão quebrar, antes que quebrem.",
-    lead: "Fornecedores mudam suas APIs o tempo todo. O aviso está no changelog, mas não chega a quem escreveu a chamada. O vigia lê por você, todo dia, e mostra o arquivo e a linha do seu código que vão quebrar, antes do prazo e não depois do incidente.",
+    h1: "Saiba quais integrações vão quebrar, antes que quebrem.",
+    lead: "Fornecedores mudam suas APIs o tempo todo. O aviso está no changelog, mas não chega a quem escreveu a integração. O vigia lê por você, todo dia, e mostra o arquivo e a linha do seu código que vão quebrar, antes do prazo e não depois do incidente.",
     install: "Instalar no GitHub",
     demo: "Ver um alerta de demonstração",
     small: "Grátis para repositórios públicos · sem chave, sem configuração",
     other: { label: "EN", aria: "English version", hreflang: "en" },
-    caseTitle: "Na prática: o fim da API v1 da Firecrawl",
+    caseTitle: "Na prática: a API v1 da Firecrawl atualizada para a v2",
     stats: [
-      ["12 de 14", "repositórios públicos que usam Firecrawl ainda chamavam a API v1 quando o vigia os leu, em 19 de novembro."],
-      ["41", "chamadas apontadas, cada uma com arquivo e linha."],
-      ["10 dez", "a data anunciada para o desligamento da v1. O vigia apontou as chamadas três semanas antes."],
+      ["12 de 14", "repositórios públicos que usam Firecrawl ainda usavam a API v1 quando o vigia os leu, em 19 de novembro."],
+      ["41", "integrações apontadas, cada uma com arquivo e linha."],
+      ["10 dez", "a data anunciada para o desligamento da v1. O vigia apontou as integrações três semanas antes."],
     ],
     costTitle: "Descobrir tarde custa caro",
     costs: [
       ["Checkout parado", "Num sistema de pagamentos, um endpoint removido vira cobrança que falha e cliente que desiste."],
-      ["O aviso não chega", "A mudança é anunciada no changelog ou no guia de migração. O aviso existe, só não chega a quem escreveu a chamada."],
+      ["O aviso não chega", "A mudança é anunciada no changelog ou no guia de migração. O aviso existe, só não chega a quem escreveu a integração."],
       ["IA desatualizada", "Assistentes de código muitas vezes sugerem APIs obsoletas: eles conhecem o que estava nos dados de treino."],
     ],
     forTitle: "Para quem é",
@@ -46,7 +45,7 @@ const COPY = {
     howTitle: "Como funciona",
     how: [
       ["Lê.", "Todo dia o vigia lê os changelogs dos fornecedores e guarda cada mudança com a frase do próprio fornecedor."],
-      ["Procura.", "Encontra no seu código as chamadas afetadas: métodos do SDK, chamadas diretas à API, eventos de webhook e versões fixadas."],
+      ["Procura.", "Encontra no seu código as integrações afetadas: métodos do SDK, requisições diretas à API, eventos de webhook e versões fixadas."],
       ["Avisa.", "Mostra o arquivo e a linha numa issue, no check do pull request ou no terminal. Com um endereço no <code>.vigia/config.yaml</code>, avisa também por e-mail."],
     ],
     use: [
@@ -70,7 +69,7 @@ const COPY = {
     vendorsNote: "Da Stripe, só as mudanças que o changelog dela marca como breaking.",
     faqTitle: "Perguntas frequentes",
     faq: [
-      ["O que o vigia avisa?", "Só mudanças que pedem algo do seu código: algo removido, descontinuado, com data de desligamento ou que quebra compatibilidade. Adições e correções não geram alerta, e sem chamada afetada não há aviso."],
+      ["O que o vigia avisa?", "Só mudanças que pedem algo do seu código: algo removido, descontinuado, com data de desligamento ou que quebra compatibilidade. Adições e correções não geram alerta, e sem integração afetada não há aviso."],
       ["Quais linguagens ele lê?", "TypeScript e JavaScript: arquivos .ts, .tsx, .js, .jsx, .mjs, .cjs, .mts e .cts."],
       ["O vigia roda o meu código ou usa IA nele?", "Não. O vigia lê o código com o parser do TypeScript, sem executá-lo e sem modelo de IA: o mesmo código dá sempre o mesmo resultado."],
       ["De onde vêm as mudanças?", "Dos changelogs e guias de migração oficiais de cada fornecedor, lidos todo dia. Cada mudança guarda a frase do próprio fornecedor e o link. A lista completa é pública em vigia.arnx.dev/changes.json."],
@@ -86,25 +85,24 @@ const COPY = {
   en: {
     htmlLang: "en",
     locale: "en_US",
-    title: "vigia: know which lines break when a vendor API changes",
+    title: "vigia: know which integrations break when a vendor API changes",
     desc: "vigia reads vendor API changelogs every day and tells you which lines of your code a change will break, by file and line. Free for public repositories.",
-    eyebrow: "For teams that build on payment, e-mail and other vendor APIs",
-    h1: "Know which lines break, before they break.",
-    lead: "Vendors change their APIs all the time. The notice is in the changelog, but it does not reach whoever wrote the call. vigia reads it for you, every day, and shows the file and line of your code that will break, before the deadline and not after the incident.",
+    h1: "Know which integrations break, before they break.",
+    lead: "Vendors change their APIs all the time. The notice is in the changelog, but it does not reach whoever wrote the integration. vigia reads it for you, every day, and shows the file and line of your code that will break, before the deadline and not after the incident.",
     install: "Install on GitHub",
     demo: "See a demo alert",
     small: "Free for public repositories · no key, no setup",
     other: { label: "PT", aria: "Versão em português", hreflang: "pt-BR" },
-    caseTitle: "In practice: the end of Firecrawl's v1 API",
+    caseTitle: "In practice: Firecrawl's v1 API updated to v2",
     stats: [
-      ["12 of 14", "public repositories that use Firecrawl still called the v1 API when vigia read them, on November 19."],
-      ["41", "calls flagged, each with its file and line."],
-      ["Dec 10", "the announced shutdown date of v1. vigia flagged the calls three weeks before."],
+      ["12 of 14", "public repositories that use Firecrawl still used the v1 API when vigia read them, on November 19."],
+      ["41", "integrations flagged, each with its file and line."],
+      ["Dec 10", "the announced shutdown date of v1. vigia flagged the integrations three weeks before."],
     ],
     costTitle: "Finding out late is expensive",
     costs: [
       ["Checkout down", "In a payment system, a removed endpoint means charges that fail and customers who leave."],
-      ["The notice does not arrive", "The change is announced in the changelog or the migration guide. The notice exists; it just does not reach whoever wrote the call."],
+      ["The notice does not arrive", "The change is announced in the changelog or the migration guide. The notice exists; it just does not reach whoever wrote the integration."],
       ["Outdated AI", "Coding assistants often suggest deprecated APIs: they know what was in their training data."],
     ],
     forTitle: "Who it is for",
@@ -115,7 +113,7 @@ const COPY = {
     howTitle: "How it works",
     how: [
       ["Reads.", "Every day vigia reads vendor changelogs and keeps each change with the vendor's own sentence."],
-      ["Matches.", "It finds the affected calls in your code: SDK methods, direct API calls, webhook events and pinned versions."],
+      ["Matches.", "It finds the affected integrations in your code: SDK methods, direct API requests, webhook events and pinned versions."],
       ["Reports.", "It names the file and line in an issue, in the pull request check or in the terminal. With an address in <code>.vigia/config.yaml</code>, it also sends an e-mail."],
     ],
     use: [
@@ -139,7 +137,7 @@ const COPY = {
     vendorsNote: "For Stripe, only the changes its changelog marks as breaking.",
     faqTitle: "Questions",
     faq: [
-      ["What does vigia flag?", "Only changes that ask something of your code: removed, deprecated, sunset or breaking. Additions and fixes raise nothing, and with no affected call there is no finding."],
+      ["What does vigia flag?", "Only changes that ask something of your code: removed, deprecated, sunset or breaking. Additions and fixes raise nothing, and with no affected integration there is no finding."],
       ["Which languages does it read?", "TypeScript and JavaScript: .ts, .tsx, .js, .jsx, .mjs, .cjs, .mts and .cts files."],
       ["Does vigia run my code or use AI on it?", "No. vigia reads your code with the TypeScript parser, without running it and without an AI model: the same code always gives the same result."],
       ["Where do the changes come from?", "From each vendor's official changelog and migration guides, read every day. Each change keeps the vendor's own sentence and link. The full list is public at vigia.arnx.dev/changes.json."],
@@ -184,7 +182,6 @@ header svg{width:34px;height:34px}
 #theme{font-size:1.1rem}
 a:focus-visible,button:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
 .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:3rem;align-items:center;margin:4rem 0 1rem}
-.eyebrow{display:inline-block;margin:0 0 1rem;padding:.3rem .8rem;border-radius:999px;background:var(--accbg);color:var(--acc);font-size:.85rem;font-weight:600}
 h1{font-size:clamp(2.2rem,5vw,3.4rem);line-height:1.08;letter-spacing:-.025em;margin:0 0 1.2rem}
 p{margin:0 0 1.4rem;color:var(--mut)}
 .lead{font-size:1.1rem}
@@ -299,7 +296,6 @@ ${CSS}
 </head><body><main>
 <header>${ICON}<span>vigia</span><nav class="tools">${installButton("hi")}<a id="lang" href="${otherHref}" hreflang="${c.other.hreflang}" lang="${c.other.hreflang}" aria-label="${c.other.aria}">${c.other.label}</a><button type="button" id="theme" aria-label="${c.theme.dark}">&#9790;</button></nav></header>
 <div class="hero"><div>
-<p class="eyebrow">${c.eyebrow}</p>
 <h1>${c.h1}</h1>
 <p class="lead">${c.lead}</p>
 <div class="ctas">${installButton()}<a class="b b2" href="${DEMO_ALERT}">${c.demo}</a></div>
