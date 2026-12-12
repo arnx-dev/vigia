@@ -363,3 +363,19 @@ describe("scope_prefix only for a whole-version shutdown", () => {
     expect(scope({ date: "2026-12-10", kind: "removed", api_version: "/v1/", scope_prefix: null, quote })).toBe("/v1/");
   });
 });
+
+// 2026-12-02 backfill: 6 of 66 Stripe entries came back dated 2023, while each entry page's URL
+// carries the release day (`/changelog/basil/2025-03-31/...`).
+describe("an entry page's date", () => {
+  const page = fx("stripe-entry.md");
+  const raw = { ...JSON.parse(fx("stripe-entry.json")).entries[0], date: "2023-10-01" };
+  it("comes from the entry page's URL when it holds a real day", () => {
+    const e = validateEntry(raw, page, stripe, "https://docs.example/upgrades/endive/2025-03-31/layout.md", "links")!;
+    expect(e.date).toBe("2025-03-31");
+    expect(e.id).toBe(entryId("stripe", "2025-03-31", e.quote));
+  });
+  it("stays the model's on a page-mode page and on a URL without a real day", () => {
+    expect(validateEntry(raw, page, stripe, "https://docs.example/upgrades/2025-03-31", "page")!.date).toBe("2023-10-01");
+    expect(validateEntry(raw, page, stripe, "https://docs.example/upgrades/2025-02-30/x", "links")!.date).toBe("2023-10-01");
+  });
+});

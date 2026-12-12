@@ -132,8 +132,12 @@ export function validateEntry(
   if (!quote || !title || !quoted(quote)) return null;
   const q = norm(quote);
   if (q.length < 15 || q.split(" ").length < 3) return null;
-  if (typeof r.date !== "string" || !realDate(r.date)) return null;
-  const date = r.date;
+  // An entry page's URL that holds a real day (`/changelog/basil/2025-03-31/...`) is that entry's
+  // release day; the model's own date there was wrong for 6 of 66 Stripe entries (all 2023).
+  const urlDay = mode === "links" ? /(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)/.exec(url)?.[0] : undefined;
+  const modelDay = typeof r.date === "string" && realDate(r.date) ? r.date : null;
+  const date = urlDay && realDate(urlDay) ? urlDay : modelDay;
+  if (!date) return null;
   const grounds = mode === "links" ? [q, page] : [q];
 
   const endpoints: Endpoint[] = [];
