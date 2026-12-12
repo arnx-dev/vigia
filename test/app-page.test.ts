@@ -64,6 +64,43 @@ describe("landing page", () => {
   });
 });
 
+// Content agreed with the owner on 2026-12-12 (hackathon final): only what vigia does today.
+describe("landing page content", () => {
+  it("is free for public repositories, and private repositories ask by email, with no price", () => {
+    for (const html of [pt, en]) {
+      expect(html).toContain('href="mailto:info@arnx.dev');
+      expect(html).not.toMatch(/US\$|\$ ?9/);
+      const app = ld(html).find((b) => b["@type"] === "SoftwareApplication") as { offers: { price: string } };
+      expect(app.offers.price).toBe("0");
+    }
+    expect(pt).toContain("Grátis para repositórios públicos");
+    expect(en).toContain("Free for public repositories");
+  });
+  it("tells the Firecrawl v1 case with the numbers of the 2026-11-19 run, and no mail that was never sent", () => {
+    expect(pt).toContain("<dt>12 de 14</dt>");
+    expect(en).toContain("<dt>12 of 14</dt>");
+    for (const html of [pt, en]) {
+      expect(html).toContain("<dt>41</dt>");
+      expect(html).not.toMatch(/véspera|day before/);
+    }
+  });
+  it("names e-mail only together with the address it needs (found by arnx on PR #1)", () => {
+    for (const html of [pt, en]) {
+      const row = html.match(/<tr><th scope="row">(Roda sozinho|Runs on its own)[\s\S]*?<\/tr>/)![0];
+      expect(row).not.toMatch(/e-mail/);
+      const step = html.match(/<h3 class="t">(Avisa|Reports)\.<\/h3><p>(.*?)<\/p>/)![2];
+      expect(step).toMatch(/e-mail/);
+      expect(step).toMatch(/\.vigia\/config\.yaml/);
+    }
+  });
+  it("links a real alert in the demo repository", () => {
+    expect(pt).toContain('href="https://github.com/arnx-dev/vigia-demo/issues/6"');
+  });
+  it("names only the vendors in the catalog", () => {
+    expect(pt).not.toMatch(/<li>(OpenAI|Anthropic)<\/li>/);
+  });
+});
+
 describe("files for crawlers", () => {
   it("robots.txt allows everything and names the sitemap", () => {
     expect(robotsTxt()).toBe("User-agent: *\nAllow: /\n\nSitemap: https://vigia.arnx.dev/sitemap.xml\n");
