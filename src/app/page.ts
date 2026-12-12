@@ -241,6 +241,21 @@ footer{margin-top:2.5rem;padding-top:1.5rem;border-top:1px solid var(--bd);displ
 footer svg{width:26px;height:26px;flex:none}footer a{color:var(--fg);font-weight:600}
 @media (max-width:52rem){.hero{grid-template-columns:1fr;gap:2rem;margin-top:2.5rem}.grid,.grid.two,.stats,.use{grid-template-columns:1fr}.end{padding:1.8rem}section{margin-top:3.5rem}.tools .hi{display:none}table{min-width:0}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}tbody tr{display:block;padding:1rem;border-bottom:1px solid var(--bd)}tbody tr:last-child{border-bottom:0}tbody th,tbody td{display:block;padding:.25rem 0;border:0;background:none}tbody th{font-size:1rem;margin-bottom:.4rem}.lbl{display:block;font-size:.78rem;font-weight:600;color:var(--mut);margin-top:.5rem}td:last-child{margin-top:.6rem;padding:.6rem .8rem;border-radius:8px;background:var(--accbg)}td:last-child .lbl{color:var(--acc);margin-top:0}}`;
 
+/**
+ * A line break after every closing tag that another element follows, in the page body. It changes nothing on screen, but a
+ * reader that strips the tags (a text extractor, an AI crawler) no longer gets "12 de 14projetos".
+ * The example output in <pre> is left exactly as written.
+ */
+const spaced = (html: string) => {
+  const at = html.indexOf("<main>");
+  const body = html
+    .slice(at)
+    .split(/(<pre>[\s\S]*?<\/pre>)/)
+    .map((part) => (part.startsWith("<pre>") ? part : part.replace(/(<\/[a-z0-9]+>)(?=<(?!\/))/g, "$1\n")))
+    .join("");
+  return html.slice(0, at) + body;
+};
+
 /** The landing page in one language: one self-contained document in the arnx.dev look. */
 export const page = (installUrl: string, lang: Lang = "pt", vendors: string[] = []) => {
   const c = COPY[lang];
@@ -268,7 +283,7 @@ export const page = (installUrl: string, lang: Lang = "pt", vendors: string[] = 
     mainEntity: c.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
   };
   const installButton = (cls = "b") => `<a class="${cls}" href="${href}">${c.install}</a>`;
-  return `<!doctype html>
+  const html = `<!doctype html>
 <html lang="${c.htmlLang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${c.title}</title>
 <meta name="description" content="${esc(c.desc)}">
@@ -327,7 +342,7 @@ ${CSS}
 <div class="use">${c.use.map((t) => `<p class="card">${t}</p>`).join("")}</div></section>
 <section><h2>${c.vsTitle}</h2>
 <div class="tbl"><table><thead><tr><th scope="col"><span class="sr">${c.vsCorner}</span></th>${c.vsHead.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead>
-<tbody>${c.vs.map(([row, ...cells]) => `<tr><th scope="row">${row}</th>${cells.map((x, i) => `<td><span class="lbl">${c.vsHead[i]}</span>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>
+<tbody>${c.vs.map(([row, ...cells]) => `<tr><th scope="row">${row}</th>${cells.map((x, i) => `<td><span class="lbl">${c.vsHead[i]}</span> ${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>
 <section><h2>${c.plansTitle}</h2>
 <ul class="grid two">${c.plans
     .map(([h, price, t, cta], i) => `<li class="card${i === 0 ? " feat" : ""}"><h3 class="t">${h}</h3><div class="price">${price}</div><p>${t}</p>${cta === "install" ? installButton() : `<a class="b b2" href="${cta}">${c.write} ${CONTACT}</a>`}</li>`)
@@ -343,6 +358,7 @@ ${c.faq.map(([q, a]) => `<h3>${q}</h3><p>${a}</p>`).join("\n")}</section>
 <footer>${ICON}<span>${c.footer}</span></footer>
 </main><script>${bodyScript(c.theme)}</script></body></html>
 `;
+  return spaced(html);
 };
 
 export const robotsTxt = () => `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`;
