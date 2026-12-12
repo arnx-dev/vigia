@@ -13,11 +13,11 @@ const ld = (html: string) =>
 describe("landing page", () => {
   it("serves one language per address: Portuguese at /, English at /en", () => {
     expect(pt).toMatch(/<html lang="pt-BR"/);
-    expect(pt).toContain("<h1>Saiba quais linhas vão quebrar, antes que quebrem.</h1>");
-    expect(pt).not.toContain("Know which lines break");
+    expect(pt).toContain("<h1>Saiba quais integrações vão quebrar, antes que quebrem.</h1>");
+    expect(pt).not.toContain("Know which integrations break");
     expect(en).toMatch(/<html lang="en"/);
-    expect(en).toContain("<h1>Know which lines break, before they break.</h1>");
-    expect(en).not.toContain("Saiba quais linhas");
+    expect(en).toContain("<h1>Know which integrations break, before they break.</h1>");
+    expect(en).not.toContain("Saiba quais integrações");
   });
   it("links each language to the other, for people and for search engines", () => {
     expect(pt).toContain('<link rel="canonical" href="https://vigia.arnx.dev/">');
@@ -92,6 +92,14 @@ describe("landing page content", () => {
       expect(step).toMatch(/e-mail/);
       expect(step).toMatch(/\.vigia\/config\.yaml/);
     }
+  });
+  it("speaks of integrations, not calls, and has no pill above the headline (owner, 2026-12-12)", () => {
+    const text = (html: string) => html.slice(html.indexOf("<main>")).replace(/<pre>[\s\S]*?<\/pre>/, "").replace(/<script[\s\S]*?<\/script>/g, "");
+    expect(text(pt)).not.toMatch(/chamad|chamav/i);
+    expect(text(en)).not.toMatch(/\bcall(s|ed)?\b/i);
+    for (const html of [pt, en]) expect(html).not.toContain('class="eyebrow"');
+    expect(pt).toContain("<h2>Na prática: a API v1 da Firecrawl atualizada para a v2</h2>");
+    expect(en).toContain("<h2>In practice: Firecrawl's v1 API updated to v2</h2>");
   });
   it("links a real alert in the demo repository", () => {
     expect(pt).toContain('href="https://github.com/arnx-dev/vigia-demo/issues/6"');
