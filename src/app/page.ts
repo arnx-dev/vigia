@@ -2,7 +2,7 @@
 // files search engines and AI crawlers read (robots.txt, sitemap.xml, llms.txt, llms-full.txt).
 
 // The arnx.dev mark (two eyes), as served on arnx.dev.
-const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0F1115"/><ellipse cx="26" cy="30" rx="8.5" ry="12" fill="#FAF8F3" transform="rotate(-8 26 30)"/><ellipse cx="41" cy="28" rx="7.5" ry="11" fill="#FAF8F3" transform="rotate(-8 41 28)"/><ellipse cx="29" cy="32" rx="3.5" ry="5.5" fill="#0F1115" transform="rotate(-8 29 32)"/><ellipse cx="44" cy="30" rx="3" ry="5" fill="#0F1115" transform="rotate(-8 44 30)"/></svg>`;
+const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0F1115"/><ellipse cx="26" cy="30" rx="8.5" ry="12" fill="#FAF8F3" transform="rotate(-8 26 30)"/><ellipse cx="41" cy="28" rx="7.5" ry="11" fill="#FAF8F3" transform="rotate(-8 41 28)"/><ellipse cx="29" cy="32" rx="3.5" ry="5.5" fill="#0F1115" transform="rotate(-8 29 32)"/><ellipse cx="44" cy="30" rx="3" ry="5" fill="#0F1115" transform="rotate(-8 44 30)"/></svg>`;
 
 export const SITE = "https://vigia.arnx.dev";
 const SOURCE = "https://github.com/arnx-dev/vigia";
@@ -18,7 +18,7 @@ const COPY = {
     htmlLang: "pt-BR",
     locale: "pt_BR",
     title: "vigia: saiba quais integrações vão quebrar quando uma API muda",
-    desc: "O vigia lê todo dia os changelogs das APIs dos seus fornecedores e mostra quais linhas do seu código uma mudança vai quebrar, com arquivo e linha. Grátis para repositórios públicos.",
+    desc: "O vigia lê todo dia os changelogs das APIs que você usa e mostra o arquivo e a linha do seu código que vão quebrar. Grátis para repositórios públicos.",
     h1: "Saiba quais integrações vão quebrar, antes que quebrem.",
     lead: "Fornecedores mudam suas APIs o tempo todo. O aviso está no changelog, mas não chega a quem escreveu a integração. O vigia lê por você, todo dia, e mostra o arquivo e a linha do seu código que vão quebrar, antes do prazo e não depois do incidente.",
     install: "Instalar no GitHub",
@@ -45,15 +45,16 @@ const COPY = {
     ],
     howTitle: "Como funciona",
     how: [
-      ["Lê.", "Todo dia o vigia lê os changelogs dos fornecedores e guarda cada mudança com a frase do próprio fornecedor."],
-      ["Procura.", "Encontra no seu código as integrações afetadas: métodos do SDK, requisições diretas à API, eventos de webhook e versões fixadas."],
-      ["Avisa.", "Mostra o arquivo e a linha numa issue, no check do pull request ou no terminal. Com um endereço no <code>.vigia/config.yaml</code>, avisa também por e-mail."],
+      ["Lê os changelogs", "Todo dia o vigia lê os changelogs dos fornecedores e guarda cada mudança com a frase do próprio fornecedor."],
+      ["Procura no seu código", "Encontra no seu código as integrações afetadas: métodos do SDK, requisições diretas à API, eventos de webhook e versões fixadas."],
+      ["Avisa com arquivo e linha", "Mostra o arquivo e a linha numa issue, no check do pull request ou no terminal. Com um endereço no <code>.vigia/config.yaml</code>, avisa também por e-mail."],
     ],
     use: [
       "<b>No GitHub.</b> Instale o App e escolha os repositórios. Você recebe uma issue para cada mudança que atinge o seu código e uma verificação em cada pull request. Sem chave, sem configuração.",
       `<b>No terminal.</b> Rode <code>npx @arnx-dev/vigia</code> no seu projeto e ele lista as linhas afetadas. <a href="${SOURCE}#use-it">Mais sobre a CLI</a>.`,
     ],
     vsTitle: "Por que não basta o Dependabot ou uma LLM",
+    vsCorner: "Critério",
     vsHead: ["Dependabot", "Perguntar a uma LLM", "vigia"],
     vs: [
       ["Vê endpoint desligado no servidor", "Não: não há versão nova de pacote", "Só se ela souber da mudança", "Sim, lê a fonte todo dia"],
@@ -61,9 +62,10 @@ const COPY = {
       ["Roda sozinho e avisa o autor", "Só para pacotes", "Não: alguém precisa perguntar", "Sim: issue e check no PR"],
     ],
     plansTitle: "Planos",
+    write: "Escrever para",
     plans: [
       ["Repositórios públicos", "Grátis", "GitHub App e CLI.", "install"],
-      ["Repositórios privados", "Fale com a gente", `Para usar o vigia em repositórios privados, escreva para <a href="mailto:${CONTACT}?subject=vigia%20em%20reposit%C3%B3rios%20privados">${CONTACT}</a>.`, ""],
+      ["Repositórios privados", "Fale com a gente", "Para usar o vigia em repositórios privados, escreva para a gente.", `mailto:${CONTACT}?subject=vigia%20em%20reposit%C3%B3rios%20privados`],
     ],
     offer: "Repositórios públicos: GitHub App e CLI.",
     vendorsTitle: "Fornecedores acompanhados",
@@ -114,15 +116,16 @@ const COPY = {
     ],
     howTitle: "How it works",
     how: [
-      ["Reads.", "Every day vigia reads vendor changelogs and keeps each change with the vendor's own sentence."],
-      ["Matches.", "It finds the affected integrations in your code: SDK methods, direct API requests, webhook events and pinned versions."],
-      ["Reports.", "It names the file and line in an issue, in the pull request check or in the terminal. With an address in <code>.vigia/config.yaml</code>, it also sends an e-mail."],
+      ["Reads the changelogs", "Every day vigia reads vendor changelogs and keeps each change with the vendor's own sentence."],
+      ["Matches your code", "It finds the affected integrations in your code: SDK methods, direct API requests, webhook events and pinned versions."],
+      ["Reports file and line", "It names the file and line in an issue, in the pull request check or in the terminal. With an address in <code>.vigia/config.yaml</code>, it also sends an e-mail."],
     ],
     use: [
       "<b>On GitHub.</b> Install the App and pick your repositories. You get an issue for each change that hits your code and a check on every pull request. No key, no setup.",
       `<b>In a terminal.</b> Run <code>npx @arnx-dev/vigia</code> in your project and it lists the affected lines. <a href="${SOURCE}#use-it">More on the CLI</a>.`,
     ],
     vsTitle: "Why Dependabot or an LLM is not enough",
+    vsCorner: "Criterion",
     vsHead: ["Dependabot", "Asking an LLM", "vigia"],
     vs: [
       ["Sees an endpoint switched off on the server", "No: there is no new package version", "Only if it knows about the change", "Yes, it reads the source every day"],
@@ -130,9 +133,10 @@ const COPY = {
       ["Runs on its own and tells the author", "Only for packages", "No: someone has to ask", "Yes: issue and PR check"],
     ],
     plansTitle: "Plans",
+    write: "Write to",
     plans: [
       ["Public repositories", "Free", "GitHub App and CLI.", "install"],
-      ["Private repositories", "Talk to us", `To use vigia on private repositories, write to <a href="mailto:${CONTACT}?subject=vigia%20on%20private%20repositories">${CONTACT}</a>.`, ""],
+      ["Private repositories", "Talk to us", "To use vigia on private repositories, write to us.", `mailto:${CONTACT}?subject=vigia%20on%20private%20repositories`],
     ],
     offer: "Public repositories: GitHub App and CLI.",
     vendorsTitle: "Vendors it watches",
@@ -178,7 +182,7 @@ a{color:inherit;text-underline-offset:5px}
 header{display:flex;align-items:center;gap:.7rem;font-weight:700;font-size:1.15rem}
 header svg{width:34px;height:34px}
 .tools{margin-left:auto;display:flex;gap:.5rem}
-.tools a,.tools button{display:inline-flex;align-items:center;justify-content:center;min-width:2.6rem;height:2.3rem;padding:0 .7rem;border:1px solid var(--bd);border-radius:7px;background:transparent;color:var(--fg);font:600 .85rem/1 Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.tools a,.tools button{display:inline-flex;align-items:center;justify-content:center;min-width:2.75rem;min-height:2.75rem;padding:0 .7rem;border:1px solid var(--bd);border-radius:7px;background:transparent;color:var(--fg);font:600 .85rem/1 Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
 .tools a:hover,.tools button:hover{border-color:var(--mut)}
 .tools .hi{background:var(--btn);color:var(--btnfg);border-color:var(--btn)}
 #theme{font-size:1.1rem}
@@ -211,6 +215,8 @@ h2{font-size:clamp(1.4rem,3vw,1.9rem);line-height:1.2;letter-spacing:-.015em;mar
 .num{display:inline-flex;align-items:center;justify-content:center;width:1.9rem;height:1.9rem;border-radius:50%;background:var(--btn);color:var(--btnfg);font-weight:700;font-size:.9rem;margin-bottom:.7rem}
 ul.plain{margin:0;padding-left:1.3rem;color:var(--mut)}ul.plain li{margin-bottom:.6rem}ul.plain b,.use b{color:var(--fg)}
 .use{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lbl{display:none}
 .tbl{overflow-x:auto;border:1px solid var(--bd);border-radius:12px}
 table{width:100%;border-collapse:collapse;font-size:.93rem;min-width:36rem}
 th,td{padding:.85rem 1rem;text-align:left;border-bottom:1px solid var(--bd);vertical-align:top}
@@ -233,7 +239,7 @@ code{font:.9em "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;background
 .links{margin:2rem 0 0;font-size:.95rem}
 footer{margin-top:2.5rem;padding-top:1.5rem;border-top:1px solid var(--bd);display:flex;align-items:center;gap:.7rem;color:var(--mut);font-size:.95rem}
 footer svg{width:26px;height:26px;flex:none}footer a{color:var(--fg);font-weight:600}
-@media (max-width:52rem){.hero{grid-template-columns:1fr;gap:2rem;margin-top:2.5rem}.grid,.grid.two,.stats,.use{grid-template-columns:1fr}.end{padding:1.8rem}section{margin-top:3.5rem}.tools .hi{display:none}}`;
+@media (max-width:52rem){.hero{grid-template-columns:1fr;gap:2rem;margin-top:2.5rem}.grid,.grid.two,.stats,.use{grid-template-columns:1fr}.end{padding:1.8rem}section{margin-top:3.5rem}.tools .hi{display:none}table{min-width:0}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}tbody tr{display:block;padding:1rem;border-bottom:1px solid var(--bd)}tbody tr:last-child{border-bottom:0}tbody th,tbody td{display:block;padding:.25rem 0;border:0;background:none}tbody th{font-size:1rem;margin-bottom:.4rem}.lbl{display:block;font-size:.78rem;font-weight:600;color:var(--mut);margin-top:.5rem}td:last-child{margin-top:.6rem;padding:.6rem .8rem;border-radius:8px;background:var(--accbg)}td:last-child .lbl{color:var(--acc);margin-top:0}}`;
 
 /** The landing page in one language: one self-contained document in the arnx.dev look. */
 export const page = (installUrl: string, lang: Lang = "pt", vendors: string[] = []) => {
@@ -252,7 +258,7 @@ export const page = (installUrl: string, lang: Lang = "pt", vendors: string[] = 
     operatingSystem: "GitHub; Node.js 24 (CLI)",
     license: "https://www.apache.org/licenses/LICENSE-2.0",
     sameAs: [SOURCE, installUrl],
-    featureList: c.how.map(([h, t]) => `${h} ${t.replace(/<[^>]+>/g, "")}`),
+    featureList: c.how.map(([h, t]) => `${h}. ${t.replace(/<[^>]+>/g, "")}`),
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: c.offer },
   };
   const faq = {
@@ -320,11 +326,11 @@ ${CSS}
 <ol class="grid">${c.how.map(([h, t], i) => `<li class="card"><span class="num">${i + 1}</span><h3 class="t">${h}</h3><p>${t}</p></li>`).join("")}</ol>
 <div class="use">${c.use.map((t) => `<p class="card">${t}</p>`).join("")}</div></section>
 <section><h2>${c.vsTitle}</h2>
-<div class="tbl"><table><thead><tr><th scope="col"></th>${c.vsHead.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead>
-<tbody>${c.vs.map(([row, ...cells]) => `<tr><th scope="row">${row}</th>${cells.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>
+<div class="tbl"><table><thead><tr><th scope="col"><span class="sr">${c.vsCorner}</span></th>${c.vsHead.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead>
+<tbody>${c.vs.map(([row, ...cells]) => `<tr><th scope="row">${row}</th>${cells.map((x, i) => `<td><span class="lbl">${c.vsHead[i]}</span>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>
 <section><h2>${c.plansTitle}</h2>
 <ul class="grid two">${c.plans
-    .map(([h, price, t, cta], i) => `<li class="card${i === 0 ? " feat" : ""}"><h3 class="t">${h}</h3><div class="price">${price}</div><p>${t}</p>${cta === "install" ? installButton() : ""}</li>`)
+    .map(([h, price, t, cta], i) => `<li class="card${i === 0 ? " feat" : ""}"><h3 class="t">${h}</h3><div class="price">${price}</div><p>${t}</p>${cta === "install" ? installButton() : `<a class="b b2" href="${cta}">${c.write} ${CONTACT}</a>`}</li>`)
     .join("")}</ul></section>
 <section><h2>${c.vendorsTitle}</h2>
 <ul class="vendors">${vendors.map((v) => `<li>${esc(v)}</li>`).join("")}</ul>

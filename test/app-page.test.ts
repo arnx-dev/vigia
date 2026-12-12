@@ -88,7 +88,7 @@ describe("landing page content", () => {
     for (const html of [pt, en]) {
       const row = html.match(/<tr><th scope="row">(Roda sozinho|Runs on its own)[\s\S]*?<\/tr>/)![0];
       expect(row).not.toMatch(/e-mail/);
-      const step = html.match(/<h3 class="t">(Avisa|Reports)\.<\/h3><p>(.*?)<\/p>/)![2];
+      const step = html.match(/<h3 class="t">(Avisa|Reports)[^<]*<\/h3><p>(.*?)<\/p>/)![2];
       expect(step).toMatch(/e-mail/);
       expect(step).toMatch(/\.vigia\/config\.yaml/);
     }
@@ -112,6 +112,48 @@ describe("landing page content", () => {
   });
   it("names only the vendors in the catalog", () => {
     expect(pt).not.toMatch(/<li>(OpenAI|Anthropic)<\/li>/);
+  });
+});
+
+// From an outside review of the live page (2026-12-12).
+describe("landing page: search and phone details", () => {
+  it("keeps the description within what a search result shows", () => {
+    for (const html of [pt, en]) {
+      const d = html.match(/<meta name="description" content="(.*?)">/)![1];
+      expect(d.length).toBeLessThanOrEqual(158);
+    }
+  });
+  it("names each step in its heading, not with one bare verb", () => {
+    expect(pt).toContain('<h3 class="t">Lê os changelogs</h3>');
+    expect(pt).toContain('<h3 class="t">Procura no seu código</h3>');
+    expect(pt).toContain('<h3 class="t">Avisa com arquivo e linha</h3>');
+    expect(en).toContain('<h3 class="t">Reads the changelogs</h3>');
+  });
+  it("leaves no empty table header and hides the decorative logos from screen readers", () => {
+    for (const html of [pt, en]) {
+      expect(html).not.toMatch(/<th[^>]*><\/th>/);
+      const svgs = html.slice(html.indexOf("<body>")).match(/<svg[^>]*>/g)!;
+      expect(svgs.length).toBe(2);
+      for (const tag of svgs) expect(tag).toContain('aria-hidden="true"');
+    }
+  });
+  it("stacks the comparison on a phone, each cell with the name of its column as real text", () => {
+    for (const html of [pt, en]) {
+      expect(html).toMatch(/<td><span class="lbl">Dependabot<\/span>/);
+      expect(html).toMatch(/<td><span class="lbl">vigia<\/span>/);
+      const phone = html.match(/@media \(max-width:52rem\)\{[\s\S]*?\n/)![0];
+      expect(phone).toContain("table{min-width:0}");
+      expect(phone).toContain(".lbl{display:block");
+      // Found by arnx on PR #4: the header row stays in the page for assistive technology.
+      expect(phone).not.toContain("thead{display:none}");
+      expect(phone).not.toContain("content:attr(");
+    }
+  });
+  it("makes the header controls at least 44px tall and gives the private card a button", () => {
+    for (const html of [pt, en]) {
+      expect(html).toMatch(/\.tools a,\.tools button\{[^}]*min-height:2\.75rem/);
+      expect(html).toMatch(/<a class="b b2" href="mailto:info@arnx\.dev[^"]*">/);
+    }
   });
 });
 
