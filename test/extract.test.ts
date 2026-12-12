@@ -275,7 +275,8 @@ describe("validateEntry", () => {
     expect(e.endpoints).toEqual([{ method: "*", path: "/v2/checkouts/get" }]);
   });
   it("stores scope_prefix as /token/ only", () => {
-    expect(v({ scope_prefix: "/v1/invented/admin" })?.scope_prefix).toBe("/v1/");
+    const text = "The v1 API shuts down on 2026-01-02 for every widget.";
+    expect(validateEntry({ ...base, endpoints: [], quote: text, scope_prefix: "/v1/invented/admin" }, text, abacate, URL_A)?.scope_prefix).toBe("/v1/");
   });
   it("drops entries with a tiny quote", () => {
     expect(validateEntry({ ...base, quote: "v1" }, "v1", abacate, URL_A)).toBeNull();
@@ -293,8 +294,10 @@ describe("validateEntry", () => {
     expect(e?.endpoints).toEqual([{ method: "GET", path: "/v1/widgets/{}" }]);
   });
   it("drops scope_prefix whose version is not in the quote", () => {
-    expect(v({ scope_prefix: "/v2/" })?.scope_prefix).toBeNull();
-    expect(v({ scope_prefix: "/v1/" })?.scope_prefix).toBe("/v1/");
+    const text = "The v1 API shuts down on 2026-01-02 for every widget.";
+    const w = (scope_prefix: string) => validateEntry({ ...base, endpoints: [], quote: text, scope_prefix }, text, abacate, URL_A)?.scope_prefix;
+    expect(w("/v2/")).toBeNull();
+    expect(w("/v1/")).toBe("/v1/");
   });
   it("drops invalid sunset_date and keeps bare entries", () => {
     const e = v({ endpoints: [], sunset_date: "soon" })!;
@@ -331,5 +334,32 @@ describe("a version shutdown named only by its version", () => {
     expect(validateEntry(raw, page, vendor, "https://docs.example/migrate")!.scope_prefix).toBe("/v1/");
     expect(validateEntry({ ...raw, kind: "added" }, page, vendor, "https://docs.example/migrate")!.scope_prefix).toBeNull();
     expect(validateEntry({ ...raw, api_version: "v3" }, page, vendor, "https://docs.example/migrate")!.scope_prefix).toBeNull();
+  });
+});
+
+// Cases from the 2026-12-02 backfill: 18 of 19 scope_prefix values were wrong, and the one real
+// shutdown came back with the version in api_version only.
+describe("scope_prefix only for a whole-version shutdown", () => {
+  const vendor: Vendor = { id: "acme", name: "Acme", docs: [{ url: "https://docs.example/log", mode: "page" }], hosts: ["api.acme.dev"] };
+  const scope = (o: Record<string, unknown>) => {
+    const raw = { date: "2026-09-10", title: "t", breaking: true, endpoints: [], replacements: [], resources: [], api_version: null, sunset_date: null, ...o };
+    return validateEntry(raw, raw.quote as string, vendor, "https://docs.example/log")?.scope_prefix;
+  };
+  it("drops a version named in a change that is not a shutdown", () => {
+    expect(scope({ kind: "removed", scope_prefix: "/v2/", quote: "Removes the deposit_insurance_eligibility parameter from the create method for v2 Financial Accounts." })).toBeNull();
+  });
+  it("drops a version the quote writes only as the start of one path", () => {
+    expect(scope({ kind: "deprecated", scope_prefix: "/v1/", quote: "The /v1/audit-logs endpoint is deprecated; use the v2 or v3 audit logs endpoints instead." })).toBeNull();
+  });
+  it("drops a prefix that is not a version", () => {
+    expect(scope({ kind: "removed", scope_prefix: "/enterprise/", quote: "POST /v2/enterprise/organizations/{org_id}/clone has been removed and now returns `410 Gone`." })).toBeNull();
+  });
+  it("drops a scope on a change that does not take anything away", () => {
+    expect(scope({ kind: "added", scope_prefix: "/v1/", quote: "The v1 API is deprecated in favour of v2, which adds search." })).toBeNull();
+  });
+  it("keeps a version shutdown given only as api_version /v1/", () => {
+    const quote =
+      "The v1 API shuts down on December 10, 2026. The v1 scrape, crawl, batch scrape, search, map, and account endpoints stop working on Thursday, December 10, 2026, 15:00 UTC, and from then on they return HTTP 410.";
+    expect(scope({ date: "2026-12-10", kind: "removed", api_version: "/v1/", scope_prefix: null, quote })).toBe("/v1/");
   });
 });

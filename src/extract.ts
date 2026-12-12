@@ -80,6 +80,27 @@ function norm(s: string): string {
     .trim();
 }
 
+// Words that say a whole version goes away (English and Portuguese vendor pages).
+const SHUTDOWN_RE =
+  /shuts?\s+down|shutting\s+down|shutdown|sunset|deprecat|retir(e|ed|es|ing)\b|end[- ]of[- ]life|no longer (be )?(supported|available|work)|stops?\s+working|discontinu|decommission|turned off|descontinu|desativ|encerr|deixar[áa] de funcionar|continuar[áa] funcionando até/i;
+
+/**
+ * The path prefix of a whole API version that goes away, or null. A scope flags every call under
+ * the prefix, so it needs all of: a version token (`v1`), a kind that takes something away, the
+ * token written in the quote as the version itself (not only as the start of one path), and
+ * shutdown wording or a sunset date in the quote.
+ */
+function versionScope(candidate: string | null, kind: unknown, quote: string, sunset: string | null): string | null {
+  if (!candidate || !(kind === "sunset" || kind === "deprecated" || kind === "removed")) return null;
+  const token = candidate.split("/").find((x) => x.trim() !== "")?.trim();
+  if (!token || !/^v\d+$/i.test(token)) return null;
+  // `v1` alone, `v1 API`, `/v1/ endpoints`: not inside a word and not followed by `/segment`.
+  const asVersion = new RegExp(`(?<![\\w-])/?${token}(?![\\w-])(?!/[\\w{:-])`, "i");
+  if (!asVersion.test(quote)) return null;
+  if (!sunset && !SHUTDOWN_RE.test(quote)) return null;
+  return `/${token.toLowerCase()}/`;
+}
+
 function str(v: unknown): string | null {
   return typeof v === "string" && v.trim() ? v : null;
 }
@@ -191,16 +212,6 @@ export function validateEntry(
 
   const affected = endpoints.filter((e) => !replacements.some((x) => sameEndpoint(e, x)));
 
-  let scope: string | null = str(r.scope_prefix);
-  // A shutdown of "v1" named only as the version: the path prefix is that version.
-  const versionName = str(r.api_version)?.trim() ?? "";
-  if (!scope && /^v\d+$/.test(versionName) && (r.kind === "sunset" || r.kind === "deprecated")) scope = `/${versionName}/`;
-  if (scope) {
-    const token = scope.split("/").find((x) => x !== "");
-    const escaped = token?.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    scope = token && new RegExp(`(^|[^\\w])${escaped}($|[^\\w])`).test(q) ? `/${token}/` : null;
-  }
-
   // api_version feeds rule (c), so it must be in the grounding text: its date part or the whole token.
   let apiVersion = str(r.api_version)?.trim() ?? null;
   if (apiVersion) {
@@ -209,7 +220,10 @@ export function validateEntry(
     if (!grounds.some((g) => g.includes(v) || (day !== null && g.includes(day)))) apiVersion = null;
   }
 
-  const sunset = str(r.sunset_date);
+  const sunsetRaw = str(r.sunset_date);
+  const sunset = sunsetRaw && realDate(sunsetRaw) && q.includes(sunsetRaw.slice(0, 4)) ? sunsetRaw : null;
+  // A shutdown of "v1" may come back named only as the version (`v1`, `/v1/`) in api_version.
+  const scope = versionScope(str(r.scope_prefix), r.kind, q, sunset) ?? versionScope(str(r.api_version), r.kind, q, sunset);
   return {
     id: entryId(vendor.id, date, quote),
     vendor: vendor.id,
@@ -225,7 +239,7 @@ export function validateEntry(
     api_version: apiVersion,
     scope_prefix: scope,
     exceptions,
-    sunset_date: sunset && realDate(sunset) && q.includes(sunset.slice(0, 4)) ? sunset : null,
+    sunset_date: sunset,
     quote,
     url,
   };
