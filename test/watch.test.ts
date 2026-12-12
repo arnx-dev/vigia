@@ -345,3 +345,38 @@ describe("credit cap", () => {
     expect(existsSync(storePath(root, "stripe"))).toBe(false);
   });
 });
+
+// 2026-12-02 backfill: re-reading a single page added the same change again when the model
+// quoted more of it, or picked another day for it.
+describe("a re-read page whose quotes drift", () => {
+  const md =
+    "## 02 de Nov, 2026\n`POST /v2/sub-accounts/create` cadastra o vendedor pelo CPF ou CNPJ. `GET /v2/sub-accounts/get` e `GET /v2/sub-accounts/list` trazem o saldo de cada subconta.\n";
+  const entry = (quote: string, date = "2026-11-02") => ({
+    date, title: "Subcontas", kind: "added", breaking: false, endpoints: [], replacements: [], resources: [], quote,
+  });
+  const doc = (s: "new" | "changed", ...entries: object[]): ScrapeDoc => ({ markdown: md, json: { entries }, ...ct(s) });
+  const short = "POST /v2/sub-accounts/create cadastra o vendedor pelo CPF ou CNPJ.";
+  const long = short + " GET /v2/sub-accounts/get e GET /v2/sub-accounts/list trazem o saldo de cada subconta.";
+
+  it("does not add a longer quote of an entry it already has", async () => {
+    const fc = new FakeFirecrawl({ [A]: [doc("new", entry(short)), doc("new", entry(short)), doc("changed", entry(long))] });
+    await watch(fc, [abacate], root, t(1));
+    const r = await watch(fc, [abacate], root, t(2));
+    expect(r[0].newEntries).toEqual([]);
+    expect(readStore(root, "abacatepay").entries.map((e) => e.quote)).toEqual([short]);
+  });
+  it("does not add the same quote again under another day", async () => {
+    const fc = new FakeFirecrawl({ [A]: [doc("new", entry(long)), doc("new", entry(long)), doc("changed", entry(long, "2026-11-20"))] });
+    await watch(fc, [abacate], root, t(1));
+    const r = await watch(fc, [abacate], root, t(2));
+    expect(r[0].newEntries).toEqual([]);
+    expect(readStore(root, "abacatepay").entries).toHaveLength(1);
+  });
+  it("still adds a new change written on the same day", async () => {
+    const other = "GET /v2/sub-accounts/get e GET /v2/sub-accounts/list trazem o saldo de cada subconta.";
+    const fc = new FakeFirecrawl({ [A]: [doc("new", entry(short)), doc("new", entry(short)), doc("changed", entry(short), entry(other))] });
+    await watch(fc, [abacate], root, t(1));
+    const r = await watch(fc, [abacate], root, t(2));
+    expect(r[0].newEntries.map((e) => e.quote)).toEqual([other]);
+  });
+});

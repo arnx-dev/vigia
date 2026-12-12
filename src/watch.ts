@@ -20,6 +20,19 @@ function warn(page: { warning?: string }, w: string): void {
   if (!all.includes(w)) page.warning = [...all, w].join("; ");
 }
 
+const plain = (q: string) => q.replace(/[*_`~]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+
+/**
+ * The same change read again from the same page: the same quote under another day, or on the same
+ * day a quote that holds the other (the model quoted more or less of it).
+ */
+export function sameChange(a: ChangeEntry, b: ChangeEntry): boolean {
+  if (a.vendor !== b.vendor || a.url !== b.url) return false;
+  const qa = plain(a.quote);
+  const qb = plain(b.quote);
+  return qa === qb || (a.date === b.date && (qa.includes(qb) || qb.includes(qa)));
+}
+
 /** Newest first by the first YYYY-MM-DD in the URL; undated links after, in page order. */
 function newestFirst(links: string[]): string[] {
   const day = (l: string) => /\d{4}-\d{2}-\d{2}/.exec(l)?.[0] ?? null;
@@ -63,7 +76,7 @@ export async function watch(
     let extracts = 0; // attempts, capped per vendor and run (R27)
     const take = (found: ChangeEntry[]) => {
       for (const e of found) {
-        if (known.has(e.id)) continue;
+        if (known.has(e.id) || store.entries.some((k) => sameChange(k, e))) continue;
         known.add(e.id);
         store.entries.push(e);
         newEntries.push(e);

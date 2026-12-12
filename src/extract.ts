@@ -80,6 +80,32 @@ function norm(s: string): string {
     .trim();
 }
 
+const MONTHS: string[][] = [
+  ["january", "jan", "janeiro"], ["february", "feb", "fevereiro", "fev"], ["march", "mar", "março", "marco"],
+  ["april", "apr", "abril", "abr"], ["may", "maio", "mai"], ["june", "jun", "junho"], ["july", "jul", "julho"],
+  ["august", "aug", "agosto", "ago"], ["september", "sept", "sep", "setembro", "set"], ["october", "oct", "outubro", "out"],
+  ["november", "nov", "novembro"], ["december", "dec", "dezembro", "dez"],
+];
+
+/**
+ * `date` when the page writes that day (ISO, `Aug 25`, `25 August`, `27 de Nov`, `25/08/2026`), the
+ * first of its month when the page writes only `August 2026` / `agosto de 2026`, else `date` unchanged.
+ */
+function dayOnPage(date: string, page: string): string {
+  const [y, m, d] = date.split("-");
+  const text = page.toLowerCase();
+  if (text.includes(date)) return date;
+  const names = `(?:${MONTHS[Number(m) - 1].join("|")})`;
+  const dd = `0?${Number(d)}(?:st|nd|rd|th|º)?`;
+  const written = [
+    `(?<![\\w])${names}\\.? ${dd}(?!\\d)`,
+    `(?<![\\w\\d])${dd} (?:de )?${names}(?![\\w])`,
+    `(?<![\\d/])0?${Number(d)}/0?${Number(m)}/${y}(?!\\d)`,
+  ];
+  if (written.some((re) => new RegExp(re).test(text))) return date;
+  return new RegExp(`(?<![\\w])${names}\\.?,? (?:de )?${y}(?!\\d)`).test(text) ? `${y}-${m}-01` : date;
+}
+
 // Words that say a whole version goes away (English and Portuguese vendor pages).
 const SHUTDOWN_RE =
   /shuts?\s+down|shutting\s+down|shutdown|sunset|deprecat|retir(e|ed|es|ing)\b|end[- ]of[- ]life|no longer (be )?(supported|available|work)|stops?\s+working|discontinu|decommission|turned off|descontinu|desativ|encerr|deixar[áa] de funcionar|continuar[áa] funcionando até/i;
@@ -136,8 +162,11 @@ export function validateEntry(
   // release day; the model's own date there was wrong for 6 of 66 Stripe entries (all 2023).
   const urlDay = mode === "links" ? /(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)/.exec(url)?.[0] : undefined;
   const modelDay = typeof r.date === "string" && realDate(r.date) ? r.date : null;
-  const date = urlDay && realDate(urlDay) ? urlDay : modelDay;
-  if (!date) return null;
+  const day = urlDay && realDate(urlDay) ? urlDay : modelDay;
+  if (!day) return null;
+  // A page that dates its changes only by month gets a made-up day from the model, a different one
+  // on each read; the first of the month keeps the entry the same across reads.
+  const date = mode === "page" ? dayOnPage(day, page) : day;
   const grounds = mode === "links" ? [q, page] : [q];
 
   const endpoints: Endpoint[] = [];

@@ -379,3 +379,26 @@ describe("an entry page's date", () => {
     expect(validateEntry(raw, page, stripe, "https://docs.example/upgrades/2025-02-30/x", "links")!.date).toBe("2023-10-01");
   });
 });
+
+// 2026-12-02 backfill: a page that dates its changes only by month ("August 2026") got a
+// different made-up day on each read, so the same change was stored twice.
+describe("a day the page does not write", () => {
+  const devin: Vendor = { id: "devin", name: "Devin", docs: [{ url: "https://docs.example/notes", mode: "page" }], hosts: ["api.devin.ai"] };
+  const quote = "POST /v2/enterprise/organizations/{org_id}/clone has been removed and now returns 410 Gone.";
+  const day = (page: string, date: string, q = quote) =>
+    validateEntry({ date, title: "t", kind: "removed", breaking: true, endpoints: [], replacements: [], resources: [], quote: q }, page, devin, "https://docs.example/notes")?.date;
+  it("becomes the first of the month when the page writes only the month", () => {
+    expect(day(`## August 2026\n- ${quote}\n`, "2026-08-25")).toBe("2026-08-01");
+    expect(day(`## agosto de 2026\n- ${quote}\n`, "2026-08-25")).toBe("2026-08-01");
+  });
+  it("is kept when the page writes it", () => {
+    expect(day(`## August 2026\n- Removed (Aug 25): ${quote}\n`, "2026-08-25")).toBe("2026-08-25");
+    expect(day(`## 27 de Nov, 2026\n${quote}\n`, "2026-11-27")).toBe("2026-11-27");
+    expect(day(`## November 27, 2026\n${quote}\n`, "2026-11-27")).toBe("2026-11-27");
+    expect(day(`## 2026-11-27\n${quote}\n`, "2026-11-27")).toBe("2026-11-27");
+    expect(day(`- **Schedules (Sept 10)**: ${quote}\n## September 2026\n`, "2026-09-10")).toBe("2026-09-10");
+  });
+  it("is kept when the page writes neither the day nor the month", () => {
+    expect(day(`${quote}\n`, "2026-08-25")).toBe("2026-08-25");
+  });
+});
