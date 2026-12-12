@@ -1,19 +1,51 @@
 {
-  "name": "vigia",
-  "version": "0.0.1",
-  "description": "Watches vendor API docs and finds code call sites affected by deprecations",
+  "name": "@arnx-dev/vigia",
+  "version": "0.1.0",
+  "description": "Tells you which lines of your code a vendor's API change will break: reads vendor changelogs daily and reports affected calls as file:line",
   "license": "Apache-2.0",
+  "homepage": "https://vigia.arnx.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arnx-dev/vigia.git"
+  },
+  "bugs": {
+    "url": "https://github.com/arnx-dev/vigia/issues"
+  },
+  "keywords": [
+    "api",
+    "deprecation",
+    "breaking-changes",
+    "changelog",
+    "sunset",
+    "stripe",
+    "typescript",
+    "static-analysis",
+    "github-app",
+    "cli"
+  ],
   "type": "module",
   "bin": {
     "vigia": "dist/cli.js"
   },
+  "files": [
+    "dist",
+    "!dist/app",
+    "vendors",
+    "templates",
+    "README.md",
+    "LICENSE"
+  ],
   "engines": {
     "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "tsc",
     "test": "vitest run",
-    "app": "node dist/app/main.js"
+    "app": "node dist/app/main.js",
+    "prepublishOnly": "npm run build && npm test"
   },
   "dependencies": {
     "@arnx-dev/arnx": "0.1.7",

@@ -24,16 +24,12 @@ vigia
 It downloads the changes vigia knows about ([the feed](https://vigia.arnx.dev/changes.json)), checks the project and exits 1 if any call is affected.
 Nothing is written into the project. `vigia --json` prints the findings as JSON.
 
-There is no npm package yet, so run it from a clone:
+Run it with npx (Node 24 or later), or install it:
 
 ```sh
-git clone https://github.com/arnx-dev/vigia.git
-cd vigia && npm ci && npm run build
-cd /path/to/your/project
-node /path/to/vigia/dist/cli.js
+npx @arnx-dev/vigia            # in your project
+npm i -g @arnx-dev/vigia       # then: vigia
 ```
-
-Below, `vigia` = `node /path/to/vigia/dist/cli.js`.
 
 **GitHub Action.** If you prefer to run it on your own GitHub Actions instead of installing the App:
 
